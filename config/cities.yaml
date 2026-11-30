@@ -1,0 +1,705 @@
+# Top 100 Italian cities by population - seed data for scraping
+# Priority rank: 1 = highest priority (largest cities first)
+# Format: name, province (ISO 3166-2:IT), region, population, lat, lng, priority_rank
+
+cities:
+  - name: "Roma"
+    province: "RM"
+    region: "Lazio"
+    population: 2761477
+    lat: 41.9028
+    lng: 12.4964
+    priority_rank: 1
+  - name: "Milano"
+    province: "MI"
+    region: "Lombardia"
+    population: 1351562
+    lat: 45.4642
+    lng: 9.1900
+    priority_rank: 2
+  - name: "Napoli"
+    province: "NA"
+    region: "Campania"
+    population: 966144
+    lat: 40.8518
+    lng: 14.2681
+    priority_rank: 3
+  - name: "Torino"
+    province: "TO"
+    region: "Piemonte"
+    population: 848196
+    lat: 45.0703
+    lng: 7.6869
+    priority_rank: 4
+  - name: "Palermo"
+    province: "PA"
+    region: "Sicilia"
+    population: 673735
+    lat: 38.1157
+    lng: 13.3615
+    priority_rank: 5
+  - name: "Genova"
+    province: "GE"
+    region: "Liguria"
+    population: 580097
+    lat: 44.4056
+    lng: 8.9463
+    priority_rank: 6
+  - name: "Bologna"
+    province: "BO"
+    region: "Emilia-Romagna"
+    population: 391719
+    lat: 44.4949
+    lng: 11.3426
+    priority_rank: 7
+  - name: "Firenze"
+    province: "FI"
+    region: "Toscana"
+    population: 380948
+    lat: 43.7696
+    lng: 11.2558
+    priority_rank: 8
+  - name: "Bari"
+    province: "BA"
+    region: "Puglia"
+    population: 322258
+    lat: 41.1171
+    lng: 16.8719
+    priority_rank: 9
+  - name: "Catania"
+    province: "CT"
+    region: "Sicilia"
+    population: 313396
+    lat: 37.5079
+    lng: 15.0830
+    priority_rank: 10
+  - name: "Venezia"
+    province: "VE"
+    region: "Veneto"
+    population: 258685
+    lat: 45.4408
+    lng: 12.3155
+    priority_rank: 11
+  - name: "Verona"
+    province: "VR"
+    region: "Veneto"
+    population: 258031
+    lat: 45.4384
+    lng: 10.9916
+    priority_rank: 12
+  - name: "Messina"
+    province: "ME"
+    region: "Sicilia"
+    population: 232555
+    lat: 38.1937
+    lng: 15.5540
+    priority_rank: 13
+  - name: "Padova"
+    province: "PD"
+    region: "Veneto"
+    population: 210249
+    lat: 45.4064
+    lng: 11.8768
+    priority_rank: 14
+  - name: "Trieste"
+    province: "TS"
+    region: "Friuli-Venezia Giulia"
+    population: 204338
+    lat: 45.6495
+    lng: 13.7768
+    priority_rank: 15
+  - name: "Taranto"
+    province: "TA"
+    region: "Puglia"
+    population: 198168
+    lat: 40.4644
+    lng: 17.2470
+    priority_rank: 16
+  - name: "Brescia"
+    province: "BS"
+    region: "Lombardia"
+    population: 196850
+    lat: 45.5416
+    lng: 10.2118
+    priority_rank: 17
+  - name: "Parma"
+    province: "PR"
+    region: "Emilia-Romagna"
+    population: 196648
+    lat: 44.8015
+    lng: 10.3279
+    priority_rank: 18
+  - name: "Prato"
+    province: "PO"
+    region: "Toscana"
+    population: 195313
+    lat: 43.8818
+    lng: 11.0964
+    priority_rank: 19
+  - name: "Modena"
+    province: "MO"
+    region: "Emilia-Romagna"
+    population: 185975
+    lat: 44.6471
+    lng: 10.9252
+    priority_rank: 20
+  - name: "Reggio Calabria"
+    province: "RC"
+    region: "Calabria"
+    population: 182551
+    lat: 38.1063
+    lng: 15.6426
+    priority_rank: 21
+  - name: "Reggio Emilia"
+    province: "RE"
+    region: "Emilia-Romagna"
+    population: 172419
+    lat: 44.6983
+    lng: 10.6313
+    priority_rank: 22
+  - name: "Perugia"
+    province: "PG"
+    region: "Umbria"
+    population: 165683
+    lat: 43.1107
+    lng: 12.3908
+    priority_rank: 23
+  - name: "Livorno"
+    province: "LI"
+    region: "Toscana"
+    population: 158916
+    lat: 43.5485
+    lng: 10.3106
+    priority_rank: 24
+  - name: "Ravenna"
+    province: "RA"
+    region: "Emilia-Romagna"
+    population: 157808
+    lat: 44.4184
+    lng: 12.2035
+    priority_rank: 25
+  - name: "Cagliari"
+    province: "CA"
+    region: "Sardegna"
+    population: 154106
+    lat: 39.2238
+    lng: 9.1217
+    priority_rank: 26
+  - name: "Foggia"
+    province: "FG"
+    region: "Puglia"
+    population: 151637
+    lat: 41.4638
+    lng: 15.5442
+    priority_rank: 27
+  - name: "Rimini"
+    province: "RN"
+    region: "Emilia-Romagna"
+    population: 150951
+    lat: 44.0678
+    lng: 12.5695
+    priority_rank: 28
+  - name: "Salerno"
+    province: "SA"
+    region: "Campania"
+    population: 133199
+    lat: 40.6824
+    lng: 14.7681
+    priority_rank: 29
+  - name: "Ferrara"
+    province: "FE"
+    region: "Emilia-Romagna"
+    population: 132545
+    lat: 44.8378
+    lng: 11.6197
+    priority_rank: 30
+  - name: "Sassari"
+    province: "SS"
+    region: "Sardegna"
+    population: 127525
+    lat: 40.7259
+    lng: 8.5586
+    priority_rank: 31
+  - name: "Latina"
+    province: "LT"
+    region: "Lazio"
+    population: 126195
+    lat: 41.4677
+    lng: 12.9042
+    priority_rank: 32
+  - name: "Giugliano in Campania"
+    province: "NA"
+    region: "Campania"
+    population: 124000
+    lat: 40.9333
+    lng: 14.2000
+    priority_rank: 33
+  - name: "Monza"
+    province: "MB"
+    region: "Lombardia"
+    population: 123776
+    lat: 45.5836
+    lng: 9.2736
+    priority_rank: 34
+  - name: "Syracuse"
+    province: "SR"
+    region: "Sicilia"
+    population: 122051
+    lat: 37.0682
+    lng: 15.2863
+    priority_rank: 35
+  - name: "Pescara"
+    province: "PE"
+    region: "Abruzzo"
+    population: 120810
+    lat: 42.4618
+    lng: 14.2161
+    priority_rank: 36
+  - name: "Bergamo"
+    province: "BG"
+    region: "Lombardia"
+    population: 120287
+    lat: 45.6983
+    lng: 9.6773
+    priority_rank: 37
+  - name: "Forlì"
+    province: "FC"
+    region: "Emilia-Romagna"
+    population: 118236
+    lat: 44.2226
+    lng: 12.0436
+    priority_rank: 38
+  - name: "Trento"
+    province: "TN"
+    region: "Trentino-Alto Adige"
+    population: 117417
+    lat: 46.0679
+    lng: 11.1211
+    priority_rank: 39
+  - name: "Vicenza"
+    province: "VI"
+    region: "Veneto"
+    population: 115927
+    lat: 45.5455
+    lng: 11.5357
+    priority_rank: 40
+  - name: "Terni"
+    province: "TR"
+    region: "Umbria"
+    population: 111527
+    lat: 42.5628
+    lng: 12.6453
+    priority_rank: 41
+  - name: "Bolzano"
+    province: "BZ"
+    region: "Trentino-Alto Adige"
+    population: 107436
+    lat: 46.4983
+    lng: 11.3548
+    priority_rank: 42
+  - name: "Novara"
+    province: "NO"
+    region: "Piemonte"
+    population: 105061
+    lat: 45.4472
+    lng: 8.6176
+    priority_rank: 43
+  - name: "Piacenza"
+    province: "PC"
+    region: "Emilia-Romagna"
+    population: 103192
+    lat: 45.0522
+    lng: 9.6894
+    priority_rank: 44
+  - name: "Ancona"
+    province: "AN"
+    region: "Marche"
+    population: 101418
+    lat: 43.6158
+    lng: 13.5189
+    priority_rank: 45
+  - name: "Andria"
+    province: "BT"
+    region: "Puglia"
+    population: 100052
+    lat: 41.2316
+    lng: 16.2914
+    priority_rank: 46
+  - name: "Arezzo"
+    province: "AR"
+    region: "Toscana"
+    population: 99493
+    lat: 43.4632
+    lng: 11.8798
+    priority_rank: 47
+  - name: "Udine"
+    province: "UD"
+    region: "Friuli-Venezia Giulia"
+    population: 99341
+    lat: 46.0623
+    lng: 13.2364
+    priority_rank: 48
+  - name: "Cesena"
+    province: "FC"
+    region: "Emilia-Romagna"
+    population: 97016
+    lat: 44.1395
+    lng: 12.2433
+    priority_rank: 49
+  - name: "Lecce"
+    province: "LE"
+    region: "Puglia"
+    population: 95766
+    lat: 40.3529
+    lng: 18.1724
+    priority_rank: 50
+  - name: "Pesaro"
+    province: "PU"
+    region: "Marche"
+    population: 95011
+    lat: 43.9103
+    lng: 12.9133
+    priority_rank: 51
+  - name: "Barletta"
+    province: "BT"
+    region: "Puglia"
+    population: 94239
+    lat: 41.3142
+    lng: 16.2801
+    priority_rank: 52
+  - name: "Alessandria"
+    province: "AL"
+    region: "Piemonte"
+    population: 93809
+    lat: 44.9125
+    lng: 8.6178
+    priority_rank: 53
+  - name: "La Spezia"
+    province: "SP"
+    region: "Liguria"
+    population: 93652
+    lat: 44.1078
+    lng: 9.8285
+    priority_rank: 54
+  - name: "Pistoia"
+    province: "PT"
+    region: "Toscana"
+    population: 90112
+    lat: 43.9344
+    lng: 10.9177
+    priority_rank: 55
+  - name: "Pisa"
+    province: "PI"
+    region: "Toscana"
+    population: 90053
+    lat: 43.7185
+    lng: 10.4017
+    priority_rank: 56
+  - name: "Catanzaro"
+    province: "CZ"
+    region: "Calabria"
+    population: 88818
+    lat: 38.9059
+    lng: 16.5944
+    priority_rank: 57
+  - name: "Treviso"
+    province: "TV"
+    region: "Veneto"
+    population: 84848
+    lat: 45.6669
+    lng: 12.2431
+    priority_rank: 58
+  - name: "Como"
+    province: "CO"
+    region: "Lombardia"
+    population: 84426
+    lat: 45.8081
+    lng: 9.0852
+    priority_rank: 59
+  - name: "Varese"
+    province: "VA"
+    region: "Lombardia"
+    population: 81129
+    lat: 45.8185
+    lng: 8.8246
+    priority_rank: 60
+  - name: "Caserta"
+    province: "CE"
+    region: "Campania"
+    population: 75640
+    lat: 41.0756
+    lng: 14.3360
+    priority_rank: 61
+  - name: "Altamura"
+    province: "BA"
+    region: "Puglia"
+    population: 70523
+    lat: 40.8278
+    lng: 16.5503
+    priority_rank: 62
+  - name: "Mestre"
+    province: "VE"
+    region: "Veneto"
+    population: 69500
+    lat: 45.4856
+    lng: 12.2375
+    priority_rank: 63
+  - name: "Crotone"
+    province: "KR"
+    region: "Calabria"
+    population: 65264
+    lat: 39.0806
+    lng: 17.1261
+    priority_rank: 64
+  - name: "Matera"
+    province: "MT"
+    region: "Basilicata"
+    population: 60390
+    lat: 40.6664
+    lng: 16.6044
+    priority_rank: 65
+  - name: "Potenza"
+    province: "PZ"
+    region: "Basilicata"
+    population: 58997
+    lat: 40.6415
+    lng: 15.8078
+    priority_rank: 66
+  - name: "Enna"
+    province: "EN"
+    region: "Sicilia"
+    population: 55647
+    lat: 37.5642
+    lng: 14.2792
+    priority_rank: 67
+  - name: "Nuoro"
+    province: "NU"
+    region: "Sardegna"
+    population: 54553
+    lat: 40.3231
+    lng: 9.3289
+    priority_rank: 68
+  - name: "Belluno"
+    province: "BL"
+    region: "Veneto"
+    population: 53405
+    lat: 46.1414
+    lng: 12.2162
+    priority_rank: 69
+  - name: "Ast i"
+    province: "AT"
+    region: "Piemonte"
+    population: 52784
+    lat: 44.8994
+    lng: 8.2028
+    priority_rank: 70
+  - name: "L'Aquila"
+    province: "AQ"
+    region: "Abruzzo"
+    population: 52545
+    lat: 42.3442
+    lng: 13.3981
+    priority_rank: 71
+  - name: "Rovigo"
+    province: "RO"
+    region: "Veneto"
+    population: 51424
+    lat: 45.0739
+    lng: 11.7911
+    priority_rank: 72
+  - name: "Vercelli"
+    province: "VC"
+    region: "Piemonte"
+    population: 46552
+    lat: 45.3267
+    lng: 8.4193
+    priority_rank: 73
+  - name: "Cuneo"
+    province: "CN"
+    region: "Piemonte"
+    population: 56337
+    lat: 44.3872
+    lng: 7.5447
+    priority_rank: 74
+  - name: "Teramo"
+    province: "TE"
+    region: "Abruzzo"
+    population: 55857
+    lat: 42.6589
+    lng: 13.7033
+    priority_rank: 75
+  - name: "Chieti"
+    province: "CH"
+    region: "Abruzzo"
+    population: 50770
+    lat: 42.3517
+    lng: 14.1685
+    priority_rank: 76
+  - name: "Ragusa"
+    province: "RG"
+    region: "Sicilia"
+    population: 73615
+    lat: 36.9269
+    lng: 14.7255
+    priority_rank: 77
+  - name: "Grosseto"
+    province: "GR"
+    region: "Toscana"
+    population: 82284
+    lat: 42.7603
+    lng: 11.1137
+    priority_rank: 78
+  - name: "Trapani"
+    province: "TP"
+    region: "Sicilia"
+    population: 67461
+    lat: 38.0183
+    lng: 12.5325
+    priority_rank: 79
+  - name: "Agrigento"
+    province: "AG"
+    region: "Sicilia"
+    population: 55371
+    lat: 37.3085
+    lng: 13.5834
+    priority_rank: 80
+  - name: "Caltanissetta"
+    province: "CL"
+    region: "Sicilia"
+    population: 59531
+    lat: 37.4856
+    lng: 14.0611
+    priority_rank: 81
+  - name: "Vibo Valentia"
+    province: "VV"
+    region: "Calabria"
+    population: 33556
+    lat: 38.6765
+    lng: 16.1028
+    priority_rank: 82
+  - name: "Isernia"
+    province: "IS"
+    region: "Molise"
+    population: 21241
+    lat: 41.5933
+    lng: 14.2328
+    priority_rank: 83
+  - name: "Campobasso"
+    province: "CB"
+    region: "Molise"
+    population: 49072
+    lat: 41.5597
+    lng: 14.6628
+    priority_rank: 84
+  - name: "Oristano"
+    province: "OR"
+    region: "Sardegna"
+    population: 31311
+    lat: 39.9048
+    lng: 8.5910
+    priority_rank: 85
+  - name: "Carbonia"
+    province: "SU"
+    region: "Sardegna"
+    population: 28755
+    lat: 39.1617
+    lng: 8.5167
+    priority_rank: 86
+  - name: "Pordenone"
+    province: "PN"
+    region: "Friuli-Venezia Giulia"
+    population: 51616
+    lat: 45.9550
+    lng: 12.6617
+    priority_rank: 87
+  - name: "Gorizia"
+    province: "GO"
+    region: "Friuli-Venezia Giulia"
+    population: 34067
+    lat: 45.9432
+    lng: 13.6217
+    priority_rank: 88
+  - name: "Biella"
+    province: "BI"
+    region: "Piemonte"
+    population: 44502
+    lat: 45.5657
+    lng: 8.0556
+    priority_rank: 89
+  - name: "Verbania"
+    province: "VB"
+    region: "Piemonte"
+    population: 30803
+    lat: 45.9253
+    lng: 8.5467
+    priority_rank: 90
+  - name: "Sondrio"
+    province: "SO"
+    region: "Lombardia"
+    population: 21627
+    lat: 46.1702
+    lng: 9.8696
+    priority_rank: 91
+  - name: "Lecco"
+    province: "LC"
+    region: "Lombardia"
+    population: 48131
+    lat: 45.8555
+    lng: 9.3911
+    priority_rank: 92
+  - name: "Lodi"
+    province: "LO"
+    region: "Lombardia"
+    population: 45212
+    lat: 45.3125
+    lng: 9.5036
+    priority_rank: 93
+  - name: "Mantova"
+    province: "MN"
+    region: "Lombardia"
+    population: 49308
+    lat: 45.1564
+    lng: 10.7914
+    priority_rank: 94
+  - name: "Cremona"
+    province: "CR"
+    region: "Lombardia"
+    population: 72050
+    lat: 45.1333
+    lng: 10.0225
+    priority_rank: 95
+  - name: "Pavia"
+    province: "PV"
+    region: "Lombardia"
+    population: 72779
+    lat: 45.1847
+    lng: 9.1583
+    priority_rank: 96
+  - name: "Imperia"
+    province: "IM"
+    region: "Liguria"
+    population: 42464
+    lat: 43.8864
+    lng: 8.0344
+    priority_rank: 97
+  - name: "Savona"
+    province: "SV"
+    region: "Liguria"
+    population: 60661
+    lat: 44.3072
+    lng: 8.4800
+    priority_rank: 98
+  - name: "Avellino"
+    province: "AV"
+    region: "Campania"
+    population: 52782
+    lat: 40.9153
+    lng: 14.7933
+    priority_rank: 99
+  - name: "Benevento"
+    province: "BN"
+    region: "Campania"
+    population: 58997
+    lat: 41.1314
+    lng: 14.7836
+    priority_rank: 100

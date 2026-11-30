@@ -1,0 +1,240 @@
+{# Lead table partial for HTMX streaming #}
+<div class="bg-white rounded-xl border border-neutral-200 overflow-hidden">
+    <!-- Table Header (sticky) -->
+    <div class="overflow-x-auto">
+        <table class="w-full data-table" id="leads-table">
+            <thead class="sticky top-0 z-10">
+                <tr>
+                    <th class="w-12"><input type="checkbox" id="select-all" class="h-4 w-4 text-primary-600 border-neutral-300 rounded focus:ring-2 focus:ring-primary-500"></th>
+                    <th class="min-w-[200px]">Business</th>
+                    <th class="min-w-[150px]">Niche</th>
+                    <th class="min-w-[100px]">City</th>
+                    <th class="min-w-[100px]">Tier</th>
+                    <th class="min-w-[140px]">Status</th>
+                    <th class="min-w-[200px]">Contact</th>
+                    <th class="min-w-[100px]">Website</th>
+                    <th class="min-w-[100px]">Source</th>
+                    <th class="w-48">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="leads-tbody" hx-trigger="revealed" hx-get="/leads/table?page={{ next_page }}" hx-target="#leads-tbody" hx-swap="beforeend" hx-indicator="#load-more-indicator">
+                {% for lead in leads %}
+                <tr data-lead-id="{{ lead.id }}" class="hover:bg-neutral-50 transition-colors">
+                    <td><input type="checkbox" class="lead-checkbox h-4 w-4 text-primary-600 border-neutral-300 rounded" value="{{ lead.id }}"></td>
+                    <td>
+                        <div class="font-medium text-neutral-900">{{ lead.business_name }}</div>
+                        {% if lead.address %}
+                        <div class="text-xs text-neutral-500 truncate max-w-xs">{{ lead.address }}</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge badge-{{ lead.niche.value.replace('_', '-') }}">
+                            {{ lead.niche.label }}
+                        </span>
+                    </td>
+                    <td class="text-sm text-neutral-700">{{ lead.city.name if lead.city else '—' }}</td>
+                    <td>
+                        <span class="badge badge-tier-{{ lead.tier.value.lower() if lead.tier else 'c' }}">
+                            {% if lead.tier %}Tier {{ lead.tier.value }}{% else %}—{% endif %}
+                        </span>
+                    </td>
+                    <td>
+                        <span class="badge badge-{{ lead.status.value.replace('_', '-') }}">
+                            {{ lead.status.label }}
+                        </span>
+                    </td>
+                    <td>
+                        <div class="space-y-1">
+                            {% if lead.email %}
+                            <a href="mailto:{{ lead.email }}" class="text-sm text-primary-600 hover:underline flex items-center gap-1">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
+                                {{ lead.email }}
+                            </a>
+                            {% endif %}
+                            {% if lead.phone_e164 %}
+                            <a href="tel:{{ lead.phone_e164 }}" class="text-sm text-neutral-600 flex items-center gap-1">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
+                                {{ lead.phone_e164 }}
+                            </a>
+                            {% endif %}
+                            {% if not lead.email and not lead.phone_e164 %}
+                            <span class="text-sm text-neutral-400">No contact info</span>
+                            {% endif %}
+                        </div>
+                    </td>
+                    <td>
+                        {% if lead.website_url %}
+                        <div class="flex items-center gap-2">
+                            <span class="badge badge-{{ lead.website_type.value if lead.website_type else 'unknown' }}">
+                                {{ lead.website_type.label if lead.website_type else 'Unknown' }}
+                            </span>
+                            <a href="{{ lead.website_url }}" target="_blank" rel="noopener" class="text-sm text-primary-600 hover:underline truncate max-w-[150px] block">
+                                {{ lead.website_url }}
+                            </a>
+                        </div>
+                        {% else %}
+                        <span class="text-sm text-neutral-400">No website</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <span class="badge badge-{{ lead.source.replace('_', '-') if lead.source else 'google-maps' }}">
+                            {{ lead.source.replace('_', ' ').title() if lead.source else 'Google Maps' }}
+                        </span>
+                        {% if lead.scraped_at %}
+                        <div class="text-xs text-neutral-500 mt-1">{{ lead.scraped_at.strftime('%d/%m/%Y') }}</div>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div class="flex items-center gap-1">
+                            <!-- View/Edit -->
+                            <button
+                                hx-get="/leads/{{ lead.id }}"
+                                hx-target="#lead-detail-modal"
+                                hx-swap="innerHTML"
+                                class="p-2 text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 rounded-lg transition-colors"
+                                title="View details"
+                            >
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                            </button>
+
+                            <!-- Approve Mockup (if applicable) -->
+                            {% if lead.status.value in ['enriched', 'audited'] and lead.tier and lead.tier.value in ['A', 'B'] %}
+                            <button
+                                hx-post="/leads/{{ lead.id }}/approve-mockup"
+                                hx-target="closest tr"
+                                hx-swap="outerHTML"
+                                class="p-2 text-teal-600 hover:text-teal-900 hover:bg-teal-50 rounded-lg transition-colors"
+                                title="Approve mockup & queue email"
+                            >
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                            </button>
+                            {% endif %}
+
+                            <!-- Queue Email (if approved) -->
+                            {% if lead.status.value == 'mockup_approved' %}
+                            <button
+                                hx-post="/leads/{{ lead.id }}/queue-email"
+                                hx-target="closest tr"
+                                hx-swap="outerHTML"
+                                class="p-2 text-amber-600 hover:text-amber-900 hover:bg-amber-50 rounded-lg transition-colors"
+                                title="Queue for sending"
+                            >
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" /></svg>
+                            </button>
+                            {% endif %}
+
+                            <!-- Reject -->
+                            <button
+                                hx-post="/leads/{{ lead.id }}/reject"
+                                hx-target="closest tr"
+                                hx-swap="outerHTML"
+                                hx-confirm="Reject this lead?"
+                                class="p-2 text-neutral-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
+                                title="Reject lead"
+                            >
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                            </button>
+
+                            <!-- More actions dropdown -->
+                            <div class="relative" x-data="{ open: false }">
+                                <button
+                                    @click="open = !open"
+                                    @click.outside="open = false"
+                                    class="p-2 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 rounded-lg"
+                                >
+                                    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" /></svg>
+                                </button>
+                                <div x-show="open" x-transition:enter="transition ease-out duration-100" x-transition:enter-start="transform opacity-0 scale-95" x-transition:enter-end="transform opacity-100 scale-100" x-transition:leave="transition ease-in duration-75" x-transition:leave-start="transform opacity-100 scale-100" x-transition:leave-end="transform opacity-0 scale-95" class="absolute right-0 mt-1 w-40 bg-white rounded-lg shadow-lg border border-neutral-200 py-1 z-20">
+                                    <button hx-get="/leads/{{ lead.id }}/edit" hx-target="#lead-modal" hx-swap="innerHTML" class="w-full text-left px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50">Edit</button>
+                                    <button hx-post="/leads/{{ lead.id }}/park" hx-target="closest tr" hx-swap="outerHTML" class="w-full text-left px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50">Park</button>
+                                    <button hx-post="/leads/{{ lead.id }}/unpark" hx-target="closest tr" hx-swap="outerHTML" class="w-full text-left px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50">Unpark</button>
+                                    <hr class="my-1 border-neutral-100">
+                                    <button hx-post="/leads/{{ lead.id }}/delete" hx-target="closest tr" hx-swap="outerHTML" hx-confirm="Permanently delete this lead?" class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50">Delete</button>
+                                </div>
+                            </div>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="10" class="px-4 py-12 text-center">
+                        <svg class="mx-auto h-12 w-12 text-neutral-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" /></svg>
+                        <h3 class="mt-2 text-sm font-medium text-neutral-900">No leads found</h3>
+                        <p class="mt-1 text-sm text-neutral-500">Adjust your filters or start a scraping job</p>
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+
+    <!-- Load More / Pagination -->
+    <div id="load-more-container" class="px-4 py-4 border-t border-neutral-100">
+        {% if has_more %}
+        <div class="flex items-center justify-center gap-4">
+            <button
+                hx-get="/leads/table?page={{ next_page }}"
+                hx-target="#leads-tbody"
+                hx-swap="beforeend"
+                hx-indicator="#load-more-indicator"
+                class="px-6 py-2.5 text-sm font-medium text-primary-600 bg-primary-50 rounded-lg hover:bg-primary-100 transition-colors"
+                id="load-more-btn"
+            >
+                Load more ({{ next_page }} of {{ total_pages }})
+            </button>
+            <div id="load-more-indicator" class="htmx-indicator flex items-center gap-2 text-sm text-neutral-500">
+                <svg class="animate-spin h-4 w-4" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"/></svg>
+                Loading...
+            </div>
+        </div>
+        {% else %}
+        <p class="text-center text-sm text-neutral-500">{{ total }} leads total</p>
+        {% endif %}
+    </div>
+
+    <!-- Bulk Actions Bar (shows when checkboxes selected) -->
+    <div id="bulk-actions" class="hidden px-4 py-3 bg-neutral-50 border-t border-neutral-200 flex items-center justify-between gap-4">
+        <span id="selected-count" class="text-sm font-medium text-neutral-700">0 selected</span>
+        <div class="flex items-center gap-2">
+            <button hx-post="/leads/bulk/approve-mockup" hx-target="#leads-table-container" hx-swap="innerHTML" hx-include="[name='lead_ids']" class="px-3 py-1.5 text-xs font-medium text-teal-600 bg-teal-50 rounded hover:bg-teal-100">Approve Mockups</button>
+            <button hx-post="/leads/bulk/queue-email" hx-target="#leads-table-container" hx-swap="innerHTML" hx-include="[name='lead_ids']" class="px-3 py-1.5 text-xs font-medium text-amber-600 bg-amber-50 rounded hover:bg-amber-100">Queue Emails</button>
+            <button hx-post="/leads/bulk/park" hx-target="#leads-table-container" hx-swap="innerHTML" hx-include="[name='lead_ids']" class="px-3 py-1.5 text-xs font-medium text-neutral-600 bg-neutral-100 rounded hover:bg-neutral-200">Park</button>
+            <button hx-post="/leads/bulk/reject" hx-target="#leads-table-container" hx-swap="innerHTML" hx-include="[name='lead_ids']" class="px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 rounded hover:bg-red-100">Reject</button>
+        </div>
+    </div>
+</div>
+
+<script>
+    // Bulk actions checkbox handling
+    document.addEventListener('change', (e) => {
+        if (e.target.matches('#select-all')) {
+            document.querySelectorAll('.lead-checkbox').forEach(cb => {
+                cb.checked = e.target.checked;
+            });
+        }
+        if (e.target.matches('.lead-checkbox, #select-all')) {
+            const checked = document.querySelectorAll('.lead-checkbox:checked').length;
+            const bulkBar = document.getElementById('bulk-actions');
+            const countEl = document.getElementById('selected-count');
+            if (checked > 0) {
+                bulkBar.classList.remove('hidden');
+                countEl.textContent = `${checked} selected`;
+            } else {
+                bulkBar.classList.add('hidden');
+            }
+        }
+    });
+
+    // Include selected IDs in bulk requests
+    document.body.addEventListener('htmx:configRequest', (e) => {
+        if (e.detail.target.closest('#bulk-actions button')) {
+            const checked = document.querySelectorAll('.lead-checkbox:checked');
+            const ids = Array.from(checked).map(cb => cb.value);
+            const input = document.createElement('input');
+            input.type = 'hidden';
+            input.name = 'lead_ids';
+            input.value = ids.join(',');
+            e.detail.target.appendChild(input);
+        }
+    });
+</script>

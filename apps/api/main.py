@@ -1,0 +1,51 @@
+"""DaimoArc FastAPI application."""
+from contextlib import asynccontextmanager
+from fastapi import FastAPI, Request
+from fastapi.staticfiles import StaticFiles
+from fastapi.templating import Jinja2Templates
+from fastapi.responses import HTMLResponse, RedirectResponse
+from starlette.middleware.sessions import SessionMiddleware
+
+from apps.api.database import init_db, engine
+from apps.dashboard.main import router as dashboard_router
+from apps.dashboard.auth import router as auth_router
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    # Startup
+    await init_db()
+    yield
+    # Shutdown
+    await engine.dispose()
+
+
+app = FastAPI(
+    title="DaimoArc Lead Generation",
+    description="Lead generation + cold email outreach + CRM for Italian businesses",
+    version="0.1.0",
+    lifespan=lifespan,
+)
+
+# Session middleware for flash messages etc.
+app.add_middleware(SessionMiddleware, secret_key="dev-secret-change-in-production")
+
+# Include routers
+app.include_router(dashboard_router)
+app.include_router(auth_router)
+
+
+# Root redirect to dashboard (now at /)
+@app.get("/")
+async def root():
+    return RedirectResponse(url="/")
+
+
+# Health check
+@app.get("/health")
+async def health():
+    return {"status": "ok"}
+
+
+# Static files (for future use)
+# app.mount("/static", StaticFiles(directory="apps/dashboard/static"), name="static")

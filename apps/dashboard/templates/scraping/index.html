@@ -1,0 +1,246 @@
+{% extends "dashboard.html" %}
+
+{% block title %}Scraping Matrix - DaimoArc{% endblock %}
+
+{% block dashboard_content %}
+<div class="space-y-6">
+    <!-- Page Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+        <div>
+            <h1 class="text-2xl font-bold text-neutral-900">Scraping Matrix</h1>
+            <p class="text-neutral-600 mt-1">Monitor city × niche scraping progress</p>
+        </div>
+        <div class="flex items-center gap-3">
+            <button
+                hx-post="/scraping/start-all"
+                hx-target="#scraping-matrix"
+                hx-swap="innerHTML"
+                class="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700"
+            >
+                <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M14.752 11.168l-3.197-2.132A1 1 0 0010 9.87v4.263a1 1 0 001.555.832l3.197-2.132a1 1 0 000-1.664z" />
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
+                </svg>
+                Start All Pending
+            </button>
+            <button
+                hx-get="/scraping/refresh"
+                hx-target="#scraping-matrix"
+                hx-swap="innerHTML"
+                class="px-4 py-2 text-sm font-medium text-neutral-700 bg-white border border-neutral-300 rounded-lg hover:bg-neutral-50"
+            >
+                <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+                </svg>
+                Refresh
+            </button>
+        </div>
+    </div>
+
+    <!-- Summary Stats -->
+    <div class="grid grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl border border-neutral-200 p-5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-neutral-600">Total Jobs</p>
+                    <p class="text-3xl font-bold text-neutral-900 mt-1">{{ stats.total_jobs }}</p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2" /></svg>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white rounded-xl border border-neutral-200 p-5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-neutral-600">Running</p>
+                    <p class="text-3xl font-bold text-blue-600 mt-1">{{ stats.running }}</p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z" /></svg>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white rounded-xl border border-neutral-200 p-5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-neutral-600">Completed Today</p>
+                    <p class="text-3xl font-bold text-green-600 mt-1">{{ stats.completed_today }}</p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white rounded-xl border border-neutral-200 p-5">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-neutral-600">Leads Found</p>
+                    <p class="text-3xl font-bold text-emerald-600 mt-1">{{ stats.leads_found }}</p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" /></svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Matrix Table -->
+    <div id="scraping-matrix" class="bg-white rounded-xl border border-neutral-200 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full" id="matrix-table">
+                <thead class="bg-neutral-50 sticky top-0 z-10">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-semibold text-neutral-600 uppercase tracking-wider w-48 min-w-[180px]">City</th>
+                        {% for niche in niches %}
+                        <th class="px-3 py-3 text-center text-xs font-semibold text-neutral-600 uppercase tracking-wider min-w-[140px]" style="width: 140px;">
+                            <div class="flex flex-col items-center gap-1">
+                                <span>{{ niche.label }}</span>
+                                <span class="text-xs text-neutral-400 font-normal">{{ niche.value }}</span>
+                            </div>
+                        </th>
+                        {% endfor %}
+                        <th class="px-4 py-3 text-center text-xs font-semibold text-neutral-600 uppercase tracking-wider w-32">Total</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for city in cities %}
+                    <tr class="border-t border-neutral-100 hover:bg-neutral-50">
+                        <td class="px-4 py-3 sticky left-0 bg-white z-10">
+                            <div class="font-medium text-neutral-900">{{ city.name }}</div>
+                            <div class="text-xs text-neutral-500">{{ city.province }}, {{ city.region }}</div>
+                        </td>
+                        {% for niche in niches %}
+                        {% set cell = matrix.get((city.slug, niche.value)) %}
+                        <td class="px-3 py-2 text-center">
+                            {% if cell %}
+                            <div class="relative" x-data="{ showDetail: false }">
+                                <!-- Status Badge -->
+                                <div
+                                    @click="showDetail = !showDetail"
+                                    @click.outside="showDetail = false"
+                                    class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-all
+                                        {% if cell.status == 'completed' %}bg-green-100 text-green-800
+                                        {% elif cell.status == 'running' %}bg-blue-100 text-blue-800 animate-pulse
+                                        {% elif cell.status == 'pending' %}bg-neutral-100 text-neutral-600
+                                        {% elif cell.status == 'failed' %}bg-red-100 text-red-800
+                                        {% else %}bg-amber-100 text-amber-800{% endif %}"
+                                >
+                                    {% if cell.status == 'running' %}
+                                    <svg class="w-3 h-3 animate-spin" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
+                                    {% endif %}
+                                    <span>{{ cell.status_label }}</span>
+                                    {% if cell.leads_count > 0 %}
+                                    <span class="w-5 h-5 rounded-full bg-white/30 flex items-center justify-center">{{ cell.leads_count }}</span>
+                                    {% endif %}
+                                </div>
+
+                                <!-- Detail Popover -->
+                                <div x-show="showDetail" x-transition:enter="transition ease-out duration-100" x-transition:enter-start="transform opacity-0 scale-95" x-transition:enter-end="transform opacity-100 scale-100" x-transition:leave="transition ease-in duration-75" class="absolute bottom-full left-1/2 -translate-x-1/2 mb-2 w-72 bg-white rounded-lg shadow-lg border border-neutral-200 p-3 z-20">
+                                    <div class="space-y-2">
+                                        <div class="flex justify-between text-xs">
+                                            <span class="text-neutral-600">Status</span>
+                                            <span class="font-medium capitalize">{{ cell.status }}</span>
+                                        </div>
+                                        <div class="flex justify-between text-xs">
+                                            <span class="text-neutral-600">Leads found</span>
+                                            <span class="font-medium">{{ cell.leads_count }}</span>
+                                        </div>
+                                        <div class="flex justify-between text-xs">
+                                            <span class="text-neutral-600">Tier A</span>
+                                            <span class="font-medium text-emerald-600">{{ cell.tier_a }}</span>
+                                        </div>
+                                        <div class="flex justify-between text-xs">
+                                            <span class="text-neutral-600">Tier B</span>
+                                            <span class="font-medium text-blue-600">{{ cell.tier_b }}</span>
+                                        </div>
+                                        <div class="flex justify-between text-xs">
+                                            <span class="text-neutral-600">Tier C</span>
+                                            <span class="font-medium text-amber-600">{{ cell.tier_c }}</span>
+                                        </div>
+                                        {% if cell.started_at %}
+                                        <div class="flex justify-between text-xs">
+                                            <span class="text-neutral-600">Started</span>
+                                            <span class="font-medium">{{ cell.started_at }}</span>
+                                        </div>
+                                        {% endif %}
+                                        {% if cell.completed_at %}
+                                        <div class="flex justify-between text-xs">
+                                            <span class="text-neutral-600">Completed</span>
+                                            <span class="font-medium">{{ cell.completed_at }}</span>
+                                        </div>
+                                        {% endif %}
+                                        {% if cell.error %}
+                                        <div class="text-xs text-red-600 p-2 bg-red-50 rounded">{{ cell.error }}</div>
+                                        {% endif %}
+                                        <div class="pt-2 border-t border-neutral-100 flex gap-2">
+                                            {% if cell.status in ['pending', 'failed'] %}
+                                            <button
+                                                hx-post="/scraping/job/{{ cell.job_id }}/start"
+                                                hx-target="#scraping-matrix"
+                                                hx-swap="innerHTML"
+                                                class="flex-1 px-2 py-1.5 text-xs font-medium text-white bg-primary-600 rounded hover:bg-primary-700"
+                                            >Start</button>
+                                            {% endif %}
+                                            {% if cell.status == 'running' %}
+                                            <button
+                                                hx-post="/scraping/job/{{ cell.job_id }}/cancel"
+                                                hx-target="#scraping-matrix"
+                                                hx-swap="innerHTML"
+                                                class="flex-1 px-2 py-1.5 text-xs font-medium text-white bg-red-600 rounded hover:bg-red-700"
+                                            >Cancel</button>
+                                            {% endif %}
+                                            {% if cell.status == 'completed' %}
+                                            <a
+                                                href="/leads?city={{ city.slug }}&niche={{ niche.value }}"
+                                                class="flex-1 px-2 py-1.5 text-xs font-medium text-primary-600 text-center hover:bg-primary-50 rounded"
+                                            >View Leads</a>
+                                            {% endif %}
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            {% else %}
+                            <span class="text-neutral-300 text-xs">—</span>
+                            {% endif %}
+                        </td>
+                        {% endfor %}
+                        <td class="px-4 py-3 text-center text-sm font-medium text-neutral-700 bg-neutral-50">
+                            {{ city_totals.get(city.slug, 0) }}
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Column Totals Row -->
+        <div class="overflow-x-auto">
+            <table class="w-full border-t border-neutral-200">
+                <tbody>
+                    <tr class="bg-neutral-50">
+                        <td class="px-4 py-3 text-left text-xs font-semibold text-neutral-600 uppercase tracking-wider">TOTALS</td>
+                        {% for niche in niches %}
+                        <td class="px-3 py-3 text-center text-sm font-semibold text-neutral-900">{{ niche_totals.get(niche.value, 0) }}</td>
+                        {% endfor %}
+                        <td class="px-4 py-3 text-center text-sm font-bold text-primary-600">{{ grand_total }}</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <!-- Legend -->
+    <div class="bg-white rounded-xl border border-neutral-200 p-4">
+        <h3 class="text-sm font-semibold text-neutral-900 mb-3">Legend</h3>
+        <div class="flex flex-wrap gap-4 text-sm">
+            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-green-100"></span><span class="text-green-800">Completed</span></span>
+            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-blue-100 animate-pulse"></span><span class="text-blue-800">Running</span></span>
+            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-amber-100"></span><span class="text-amber-800">Queued</span></span>
+            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-neutral-100"></span><span class="text-neutral-600">Pending</span></span>
+            <span class="flex items-center gap-2"><span class="w-3 h-3 rounded bg-red-100"></span><span class="text-red-800">Failed</span></span>
+        </div>
+        <p class="text-xs text-neutral-500 mt-2">Click any cell for details and actions. Green badge number = leads found.</p>
+    </div>
+</div>
+{% endblock %}

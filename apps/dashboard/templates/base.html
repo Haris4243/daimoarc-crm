@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="DaimoArc - Lead Generation Dashboard">
+    <title>{% block title %}DaimoArc{% endblock %}</title>
+
+    <!-- Tailwind CSS via CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: {
+                            50: '#f0f9ff',
+                            100: '#e0f2fe',
+                            200: '#bae6fd',
+                            300: '#7dd3fc',
+                            400: '#38bdf8',
+                            500: '#0ea5e9',
+                            600: '#0284c7',
+                            700: '#0369a1',
+                            800: '#075985',
+                            900: '#0c4a6e',
+                        },
+                        neutral: {
+                            50: '#fafafa',
+                            100: '#f5f5f5',
+                            200: '#e5e5e5',
+                            300: '#d4d4d4',
+                            400: '#a3a3a3',
+                            500: '#737373',
+                            600: '#525252',
+                            700: '#404040',
+                            800: '#262626',
+                            900: '#171717',
+                        }
+                    },
+                    fontFamily: {
+                        sans: ['Inter', 'system-ui', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                }
+            }
+        }
+    </script>
+
+    <!-- HTMX -->
+    <script src="https://unpkg.com/htmx.org@1.9.10" integrity="sha384-D1Kt99CQMDuVetoL1lrYwg5t+9QdHe7NLX/SoJYkXDFfX37iInKRy5xLSi8nO7UC" crossorigin="anonymous"></script>
+    <script src="https://unpkg.com/htmx.org/dist/ext/response-targets.js"></script>
+
+    <!-- Alpine.js for light interactivity -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.13.3/dist/cdn.min.js"></script>
+
+    <!-- Inter font -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+
+    {% block extra_head %}{% endblock %}
+</head>
+<body class="bg-neutral-50 font-sans antialiased" hx-boost="true">
+    {% block content %}{% endblock %}
+
+    {% block scripts %}{% endblock %}
+
+    <!-- HTMX event handlers -->
+    <script>
+        // Global HTMX config
+        document.body.addEventListener('htmx:configRequest', (evt) => {
+            // Add CSRF token if needed
+            // evt.detail.headers['X-CSRF-Token'] = document.querySelector('meta[name="csrf-token"]')?.content;
+        });
+
+        // Show loading indicator
+        document.body.addEventListener('htmx:beforeRequest', (evt) => {
+            const target = evt.detail.target;
+            if (target && !target.closest('button, a, form')) {
+                target.classList.add('opacity-50');
+            }
+        });
+
+        document.body.addEventListener('htmx:afterRequest', (evt) => {
+            const target = evt.detail.target;
+            if (target) {
+                target.classList.remove('opacity-50');
+            }
+        });
+
+        // Flash messages
+        document.body.addEventListener('htmx:afterSwap', (evt) => {
+            if (evt.detail.xhr.getResponseHeader('HX-Trigger')) {
+                const triggers = JSON.parse(evt.detail.xhr.getResponseHeader('HX-Trigger'));
+                if (triggers.flash) {
+                    showFlash(triggers.flash.message, triggers.flash.type);
+                }
+            }
+        });
+
+        function showFlash(message, type = 'info') {
+            const container = document.getElementById('flash-container') || createFlashContainer();
+            const flash = document.createElement('div');
+            flash.className = `flash flash-${type}`;
+            flash.innerHTML = `
+                <span>${message}</span>
+                <button onclick="this.parentElement.remove()" class="ml-4 text-lg leading-none">&times;</button>
+            `;
+            container.appendChild(flash);
+            setTimeout(() => flash.remove(), 5000);
+        }
+
+        function createFlashContainer() {
+            const container = document.createElement('div');
+            container.id = 'flash-container';
+            container.className = 'fixed top-4 right-4 z-50 space-y-2';
+            document.body.appendChild(container);
+            return container;
+        }
+    </script>
+
+    <style>
+        .flash {
+            @apply px-4 py-3 rounded-lg shadow-lg flex items-center justify-between min-w-[300px] max-w-md animate-slide-in;
+        }
+        .flash-success { @apply bg-green-600 text-white; }
+        .flash-error { @apply bg-red-600 text-white; }
+        .flash-warning { @apply bg-amber-600 text-white; }
+        .flash-info { @apply bg-blue-600 text-white; }
+
+        @keyframes slide-in {
+            from { transform: translateX(100%); opacity: 0; }
+            to { transform: translateX(0); opacity: 1; }
+        }
+        .animate-slide-in { animation: slide-in 0.3s ease-out; }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar { width: 8px; height: 8px; }
+        ::-webkit-scrollbar-track { @apply bg-neutral-100; }
+        ::-webkit-scrollbar-thumb { @apply bg-neutral-300 rounded-full; }
+        ::-webkit-scrollbar-thumb:hover { @apply bg-neutral-400; }
+
+        /* Focus styles */
+        :focus-visible { @apply outline-none ring-2 ring-primary-500 ring-offset-2; }
+
+        /* Table styles */
+        .data-table th { @apply px-4 py-3 text-left text-xs font-semibold text-neutral-600 uppercase tracking-wider bg-neutral-50 border-b border-neutral-200; }
+        .data-table td { @apply px-4 py-3 text-sm text-neutral-900 border-b border-neutral-100; }
+        .data-table tbody tr:hover { @apply bg-neutral-50; }
+
+        /* Badge styles */
+        .badge { @apply inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium; }
+        .badge-new { @apply bg-blue-100 text-blue-800; }
+        .badge-enriched { @apply bg-indigo-100 text-indigo-800; }
+        .badge-audited { @apply bg-purple-100 text-purple-800; }
+        .badge-qualified { @apply bg-green-100 text-green-800; }
+        .badge-validated { @apply bg-emerald-100 text-emerald-800; }
+        .badge-mockup { @apply bg-teal-100 text-teal-800; }
+        .badge-queued { @apply bg-amber-100 text-amber-800; }
+        .badge-contacted { @apply bg-orange-100 text-orange-800; }
+        .badge-replied { @apply bg-rose-100 text-rose-800; }
+        .badge-interested { @apply bg-green-100 text-green-800; }
+        .badge-won { @apply bg-emerald-100 text-emerald-800; }
+        .badge-lost { @apply bg-red-100 text-red-800; }
+        .badge-rejected { @apply bg-neutral-100 text-neutral-800; }
+        .badge-parked { @apply bg-neutral-100 text-neutral-600; }
+        .badge-bounced { @apply bg-red-100 text-red-800; }
+
+        .badge-tier-a { @apply bg-emerald-100 text-emerald-800; }
+        .badge-tier-b { @apply bg-blue-100 text-blue-800; }
+        .badge-tier-c { @apply bg-amber-100 text-amber-800; }
+
+        /* Loading skeleton */
+        .skeleton { @apply animate-pulse bg-neutral-200 rounded; }
+
+        /* HTMX loading indicator */
+        .htmx-indicator { @apply opacity-0 transition-opacity duration-200; }
+        .htmx-request .htmx-indicator { @apply opacity-100; }
+        .htmx-request.htmx-indicator { @apply opacity-100; }
+    </style>
+</body>
+</html>
