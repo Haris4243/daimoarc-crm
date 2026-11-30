@@ -25,8 +25,8 @@ uvicorn apps.api.main:app --reload
 
 ## Phase Status
 
-- Phase 0: Setup - In Progress
-- Phase 1: Scraper Adapter - Pending
+- Phase 0: Setup - Complete
+- Phase 1: Scraper Adapter - In Progress
 - Phase 2: Enrichment - Pending
 - Phase 3: Mockups - Pending
 - Phase 4: Sending Engine - Pending

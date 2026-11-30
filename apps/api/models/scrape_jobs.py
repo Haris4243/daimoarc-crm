@@ -44,11 +44,11 @@ class ScrapeJob(Base, TimestampMixin):
     # Errors
     error = Column(Text, nullable=True)
 
+    # Soft delete flag
+    is_deleted = Column(Boolean, default=False)
+
     # Relationships
     companies = relationship("Company", back_populates="scrape_job")
-
-    # Soft delete support
-    is_deleted = Column(Boolean, default=False)
 
     @property
     def id(self) -> str:

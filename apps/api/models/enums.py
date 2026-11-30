@@ -20,6 +20,8 @@ class CompanyStatus(str, Enum):
     LOST = "lost"
 
     # Side states
+    MOCKUP_APPROVED = "mockup_approved"
+    PARKED = "parked"
     REJECTED = "rejected"
     NO_EMAIL_PARKED = "no_email_parked"
     INVALID = "invalid"

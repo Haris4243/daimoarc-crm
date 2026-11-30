@@ -97,6 +97,9 @@ class Company(Base, TimestampMixin):
     is_public_body = Column(Boolean, default=False)
     reject_reason = Column(String(100), nullable=True)
 
+    # Soft delete flag
+    is_deleted = Column(Boolean, default=False)
+
     # Lead scoring
     tier = Column(String(1), nullable=True)  # A/B/C
     fit_score = Column(Integer, nullable=True)  # 0-100
@@ -119,7 +122,7 @@ class Company(Base, TimestampMixin):
     crm_notes = Column(Text, nullable=True)
 
     # Relationships
-    # scrape_job relationship removed - no FK constraint in DB, uses scrape_job_id as string reference
+    scrape_job = relationship("ScrapeJob", back_populates="companies", lazy="joined")
     contacts = relationship("Contact", back_populates="company", cascade="all, delete-orphan")
     website_audits = relationship("WebsiteAudit", back_populates="company", cascade="all, delete-orphan")
     lead_scores = relationship("LeadScore", back_populates="company", cascade="all, delete-orphan")
