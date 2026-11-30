@@ -17,7 +17,7 @@ from sqlalchemy import (
     UniqueConstraint,
     Index,
 )
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship, foreign
 
 from .base import Base, TimestampMixin
 from .enums import (
@@ -109,7 +109,7 @@ class Company(Base, TimestampMixin):
     # Source tracking
     source = Column(String(50), nullable=True)  # google_maps/pagine_gialle/website
     source_query = Column(String(500), nullable=True)
-    scrape_job_id = Column(String(36), nullable=True)  # no FK constraint in DB
+    scrape_job_id = Column(String(36), ForeignKey("scrape_jobs.job_id"), nullable=True)
     scraped_at = Column(DateTime, nullable=True)
 
     # Status
@@ -132,6 +132,7 @@ class Company(Base, TimestampMixin):
     deals = relationship("Deal", back_populates="company", cascade="all, delete-orphan")
     projects = relationship("Project", back_populates="company", cascade="all, delete-orphan")
     suppression_entries = relationship("SuppressionList", back_populates="company", cascade="all, delete-orphan")
+    retainers = relationship("Retainer", back_populates="company", cascade="all, delete-orphan")
 
     __table_args__ = (
         Index("ix_companies_tier", "tier"),

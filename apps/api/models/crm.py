@@ -27,7 +27,7 @@ class Deal(Base, TimestampMixin):
     __tablename__ = "deals"
 
     deal_id = Column(String(36), primary_key=True, default=lambda: str(uuid4()))
-    company_id = Column(String(36), ForeignKey("companies.id"), nullable=False)
+    company_id = Column(String(36), ForeignKey("companies.company_id"), nullable=False)
     contact_id = Column(String(36), ForeignKey("contacts.contact_id"), nullable=True)
 
     # Deal info
@@ -49,10 +49,6 @@ class Deal(Base, TimestampMixin):
     company = relationship("Company", back_populates="deals")
     contact = relationship("Contact")
     projects = relationship("Project", back_populates="deal", cascade="all, delete-orphan")
-    milestones = relationship("Milestone", back_populates="project", cascade="all, delete-orphan")
-    payments = relationship("Payment", back_populates="project", cascade="all, delete-orphan")
-    retainers = relationship("Retainer", back_populates="company", cascade="all, delete-orphan")
-    activity = relationship("Activity", back_populates="deal", cascade="all, delete-orphan")
 
 
 class DealServiceType(str, Enum):

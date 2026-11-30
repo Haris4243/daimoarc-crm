@@ -13,7 +13,7 @@ from sqlalchemy import (
     Text,
     JSON,
 )
-from sqlalchemy.orm import relationship
+from sqlalchemy.orm import relationship, foreign
 
 from .base import Base, TimestampMixin
 from .enums import NicheCategory, ScrapeJobStatus

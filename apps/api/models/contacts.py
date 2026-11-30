@@ -27,7 +27,7 @@ class Contact(Base, TimestampMixin):
     __tablename__ = "contacts"
 
     contact_id = Column(String(36), primary_key=True, default=lambda: str(uuid4()))
-    company_id = Column(String(36), ForeignKey("companies.id"), nullable=False)
+    company_id = Column(String(36), ForeignKey("companies.company_id"), nullable=False)
 
     # Contact person info
     first_name = Column(String(100), nullable=True)

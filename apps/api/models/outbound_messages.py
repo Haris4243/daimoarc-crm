@@ -27,7 +27,7 @@ class OutboundMessage(Base, TimestampMixin):
 
     message_id = Column(String(255), primary_key=True)  # RFC Message-ID
 
-    company_id = Column(String(36), ForeignKey("companies.id"), nullable=True)
+    company_id = Column(String(36), ForeignKey("companies.company_id"), nullable=True)
     contact_id = Column(String(36), ForeignKey("contacts.contact_id"), nullable=True)
     campaign_id = Column(String(36), ForeignKey("campaigns.campaign_id"), nullable=True)
 

@@ -37,7 +37,7 @@ class SuppressionList(Base, TimestampMixin):
     source_message_id = Column(String(255), nullable=True)
 
     # Company reference (optional)
-    company_id = Column(String(36), ForeignKey("companies.id"), nullable=True)
+    company_id = Column(String(36), ForeignKey("companies.company_id"), nullable=True)
 
     # Relationships
     company = relationship("Company", back_populates="suppression_entries")
