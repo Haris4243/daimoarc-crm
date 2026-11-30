@@ -9,18 +9,16 @@ from alembic import context
 # Add project root to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
-# Import our models
-from apps.api.models import Base
-
 # this is the Alembic Config object
 config = context.config
 
 # Override sqlalchemy.url from environment or default to SQLite
 project_root = Path(__file__).parent.parent
-data_dir = project_root / "data"
-data_dir.mkdir(exist_ok=True)
-database_url = os.getenv("DATABASE_URL", f"sqlite:///{data_dir}/daimoarc.db?check_same_thread=False")
+database_url = os.getenv("DATABASE_URL", str(project_root / "daimo.db"))  # Sync URL for alembic
 config.set_main_option("sqlalchemy.url", database_url)
+
+# Import Base only for target metadata (lazy import to avoid circular dependencies)
+from apps.api.models import Base
 
 # Interpret the config file for Python logging
 if config.config_file_name is not None:
