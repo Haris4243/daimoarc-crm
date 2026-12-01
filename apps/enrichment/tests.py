@@ -1,0 +1,119 @@
+"""Tests for the enrichment module."""
+import asyncio
+import pytest
+from unittest.mock import AsyncMock, patch, MagicMock
+
+from apps.enrichment.enricher import EnrichCompanyService, EnrichmentResult
+from apps.enrichment.website_analyzer import WebsiteAnalyzer, WebsiteAnalysis
+from apps.api.models import Company, CompanyStatus
+from apps.api import database as db_module
+
+
+@pytest.mark.asyncio
+async def test_enrich_company_company_not_found():
+    """Test enrichment when company doesn't exist."""
+    with patch.object(db_module, 'async_session_maker') as mock_session:
+        mock_session.return_value.__aenter__.return_value.get = AsyncMock(return_value=None)
+
+        result = await EnrichCompanyService().enrich_company("non-existent-id")
+
+        assert result.success is False
+        assert "not found" in result.error.lower()
+
+
+@pytest.mark.asyncio
+async def test_enrich_company_no_website():
+    """Test enrichment when company has no website."""
+    service = EnrichCompanyService()
+    mock_company = MagicMock()
+    mock_company.website_url = None
+
+    with patch.object(db_module, 'async_session_maker') as mock_session_factory:
+        async_session = AsyncMock()
+        async_session.get = AsyncMock(return_value=mock_company)
+        mock_session_factory.return_value.__aenter__ = AsyncMock(return_value=async_session)
+
+        result = await service.enrich_company("test-id")
+        await service.close()
+
+        assert result.success is False
+        assert "No website URL" in result.error
+
+
+@pytest.mark.asyncio
+async def test_enrich_company_success():
+    """Test successful enrichment."""
+    service = EnrichCompanyService()
+
+    # Mock HTTP response
+    mock_response = MagicMock()
+    mock_response.text = '<html><head><title>Test Company</title></head><body>Contact: info@test.com</body></html>'
+    mock_response.raise_for_status = MagicMock()
+    mock_response.request.url.scheme = 'https'
+
+    mock_company = MagicMock()
+    mock_company.website_url = "https://testcompany.com"
+    mock_company.owner_name = None
+
+    with patch.object(db_module, 'async_session_maker') as mock_session_factory, \
+         patch.object(service.client, 'get', return_value=mock_response):
+
+        async_session = AsyncMock()
+        async_session.get = AsyncMock(return_value=mock_company)
+        async_session.commit = AsyncMock()
+        mock_session_factory.return_value.__aenter__ = AsyncMock(return_value=async_session)
+
+        result = await service.enrich_company("test-id")
+        await service.close()
+
+        assert result.success is True
+
+
+def test_normalize_url():
+    """Test URL normalization."""
+    service = EnrichCompanyService()
+
+    assert service._normalize_url("example.com") == "https://example.com"
+    assert service._normalize_url("http://example.com") == "http://example.com"
+    assert service._normalize_url("https://example.com/") == "https://example.com"
+
+
+@pytest.mark.asyncio
+async def test_website_analyzer_analyze():
+    """Test website analysis."""
+    analyzer = WebsiteAnalyzer()
+
+    mock_response = MagicMock()
+    mock_response.text = '<html><head><title>Test</title><meta name="description" content="Test site"></head><body>Contact: test@example.com</body></html>'
+    mock_response.raise_for_status = MagicMock()
+    mock_response.status_code = 200
+    mock_response.content = b'<html>...</html>'
+    mock_response.request.url.scheme = 'https'
+
+    with patch.object(analyzer.client, 'get', return_value=mock_response):
+        result = await analyzer.analyze("https://testcompany.com")
+        await analyzer.close()
+
+        assert result.is_reachable is True
+        assert result.status_code == 200
+        assert result.has_ssl is True
+        assert result.title == "Test"
+        assert result.email is not None or result.quality_score > 0
+
+
+@pytest.mark.asyncio
+async def test_website_analyzer_error():
+    """Test website analysis with HTTP error."""
+    import httpx
+    analyzer = WebsiteAnalyzer()
+
+    with patch.object(analyzer.client, 'get', side_effect=httpx.HTTPError("Connection failed")):
+        result = await analyzer.analyze("https://failed.com")
+        await analyzer.close()
+
+        assert result.is_reachable is False
+        assert "error" in result.error.lower() or result.status_code == 0
+
+
+if __name__ == "__main__":
+    asyncio.run(test_enrich_company_company_not_found())

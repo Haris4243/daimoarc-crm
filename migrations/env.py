@@ -1,20 +1,27 @@
+"""Alembic environment configuration for DaimoArc CRM."""
 from logging.config import fileConfig
 import os
 import sys
 from pathlib import Path
 
+# Increase recursion limit for Python 3.14 compatibility
+sys.setrecursionlimit(5000)
+
 from sqlalchemy import engine_from_config, pool, text
 from alembic import context
+from alembic.config import Config
 
 # Add project root to path
 sys.path.insert(0, str(Path(__file__).parent.parent))
 
 # this is the Alembic Config object
-config = context.config
+# In alembic 1.14.x, context.config is not available at module load time
+# Create Config object directly
+config = Config(Path(__file__).parent.parent / "alembic.ini")
 
-# Override sqlalchemy.url from environment or default to SQLite
+# Set database URL for alembic (use sync SQLite dialect, ignore env var aiosqlite)
 project_root = Path(__file__).parent.parent
-database_url = os.getenv("DATABASE_URL", str(project_root / "daimo.db"))  # Sync URL for alembic
+database_url = f"sqlite:///{project_root / 'daimo.db'}"
 config.set_main_option("sqlalchemy.url", database_url)
 
 # Import Base only for target metadata (lazy import to avoid circular dependencies)
@@ -46,9 +53,9 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     """Run migrations in 'online' mode."""
-    # SQLite specific: enable WAL mode
+    # SQLite specific: use engine_from_config with sync dialect
     connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
+        {"sqlalchemy.url": database_url},
         prefix="sqlalchemy.",
         poolclass=pool.NullPool,
     )
@@ -63,7 +70,6 @@ def run_migrations_online() -> None:
             target_metadata=target_metadata,
             compare_type=True,
             compare_server_default=True,
-            render_as_batch=True,  # Required for SQLite ALTER TABLE
         )
 
         with context.begin_transaction():

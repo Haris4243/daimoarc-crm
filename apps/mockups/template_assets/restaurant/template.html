@@ -1,0 +1,179 @@
+{% extends "base.html" %}
+
+{% set niche_label = "Restaurant & Hospitality" %}
+{% set primary_color = "#f97316" %}
+{% set primary_dark = "#ea580c" %}
+{% set secondary_color = "#64748b" %}
+{% set accent_color = "#fef3c7" %}
+{% set services_list = ["Dine-In Experience", "Takeout & Delivery", "Private Events", "Catering Services", "Seasonal Menus", "Wine & Cocktails"] %}
+
+{% block sections %}
+<!-- Menu/Highlights Section -->
+<section id="menu" class="section section-alt">
+    <div class="container">
+        <h2>Our Specialties</h2>
+        <p style="color: var(--text-muted); max-width: 600px; margin-bottom: 2.5rem;">
+            Crafted with passion using fresh, locally-sourced ingredients. Every dish tells a story.
+        </p>
+        <div class="grid grid-2">
+            {% set menu_items = [
+                {"name": "Signature Dish", "desc": "Our chef's masterpiece - ask for today's creation", "price": "€18-28"},
+                {"name": "Fresh Pasta", "desc": "Handmade daily with traditional recipes", "price": "€14-22"},
+                {"name": "Wood-Fired Pizza", "desc": "Authentic Neapolitan style, 48hr fermented dough", "price": "€12-18"},
+                {"name": "Chef's Tasting", "desc": "5-course journey with wine pairing available", "price": "€55-75"},
+                {"name": "Seasonal Specials", "desc": "Rotating menu featuring local harvest", "price": "Market price"},
+                {"name": "Desserts", "desc": "House-made classics with a modern twist", "price": "€7-12"}
+            ] %}
+            {% for item in menu_items %}
+            <div class="card" style="display: flex; justify-content: space-between; align-items: flex-start; gap: 1.5rem;">
+                <div>
+                    <h3 style="font-size: 1.125rem; margin-bottom: 0.25rem;">{{ item.name }}</h3>
+                    <p style="color: var(--text-muted); font-size: 0.875rem;">{{ item.desc }}</p>
+                </div>
+                <span style="font-weight: 700; color: var(--primary); white-space: nowrap;">{{ item.price }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- About/Atmosphere Section -->
+<section id="about" class="section">
+    <div class="container">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center;">
+            <div>
+                <h2>Authentic Flavors in {{ city }}</h2>
+                <p style="color: var(--text-muted); margin-bottom: 1.5rem;">
+                    Welcome to {{ business_name }}, where tradition meets innovation. Our chefs bring generations of culinary expertise to create memorable dining experiences in a warm, inviting atmosphere.
+                </p>
+                <ul style="list-style: none;">
+                    <li style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        Fresh ingredients sourced locally
+                    </li>
+                    <li style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        Extensive wine & cocktail selection
+                    </li>
+                    <li style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        Private dining for events up to 50
+                    </li>
+                    <li style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        Outdoor seating available
+                    </li>
+                </ul>
+            </div>
+            <div class="card" style="background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; text-align: center; padding: 3rem;">
+                <h3 style="color: white; margin-bottom: 1rem;">Reserve Your Table</h3>
+                <p style="opacity: 0.9; margin-bottom: 1.5rem;">Experience the flavors of {{ city }} at {{ business_name }}.</p>
+                {% if phone_e164 %}
+                <a href="tel:{{ phone_e164 }}" class="btn btn-primary" style="background: white; color: var(--primary);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                    Call: {{ phone_e164 }}
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Gallery/Photos Section (placeholder) -->
+<section id="gallery" class="section section-alt">
+    <div class="container">
+        <h2>Our Space</h2>
+        <p style="color: var(--text-muted); max-width: 600px; margin-bottom: 2.5rem;">
+            Warm lighting, comfortable seating, and an atmosphere perfect for any occasion.
+        </p>
+        <div class="grid grid-3">
+            {% for i in range(6) %}
+            <div class="card" style="aspect-ratio: 4/3; display: flex; align-items: center; justify-content: center; background: var(--bg-alt); color: var(--text-muted); overflow: hidden;">
+                <span>Photo {{ loop.index }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Reservation/Contact Section -->
+<section id="contact" class="section">
+    <div class="container">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: start;">
+            <div>
+                <h2>Make a Reservation</h2>
+                <p style="color: var(--text-muted); margin-bottom: 2rem;">We'd love to host you. Book your table today.</p>
+                <div style="margin-bottom: 1.5rem;">
+                    {% if phone_e164 %}
+                    <p style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                        <a href="tel:{{ phone_e164 }}" style="font-size: 1.125rem;">{{ phone_e164 }}</a>
+                    </p>
+                    {% endif %}
+                    {% if email %}
+                    <p style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                        <a href="mailto:{{ email }}">{{ email }}</a>
+                    </p>
+                    {% endif %}
+                    {% if address %}
+                    <p style="display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 0.75rem;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                        {{ address }}, {{ city }}, {{ province or region }}
+                    </p>
+                    {% endif %}
+                    <p style="display: flex; align-items: center; gap: 0.75rem; margin-top: 1.5rem; color: var(--text-muted);">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                        Tue-Sun: 12:00 - 23:00 | Mon: Closed
+                    </p>
+                </div>
+            </div>
+            <div class="card contact-form">
+                <h3 style="margin-bottom: 1.5rem;">Request a Table</h3>
+                <form action="#" method="POST">
+                    <div class="form-group">
+                        <label class="form-label" for="name">Your Name</label>
+                        <input type="text" id="name" name="name" class="form-input" placeholder="Giuseppe Verdi" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="email">Email</label>
+                        <input type="email" id="email" name="email" class="form-input" placeholder="giuseppe@email.it" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="phone">Phone</label>
+                        <input type="tel" id="phone" name="phone" class="form-input" placeholder="+39 3XX XXXXXXX" required>
+                    </div>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                        <div class="form-group">
+                            <label class="form-label" for="date">Date</label>
+                            <input type="date" id="date" name="date" class="form-input" required>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label" for="time">Time</label>
+                            <input type="time" id="time" name="time" class="form-input" required>
+                        </div>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="guests">Guests</label>
+                        <select id="guests" name="guests" class="form-input" required>
+                            <option value="">Number of guests</option>
+                            <option value="1">1</option>
+                            <option value="2" selected>2</option>
+                            <option value="3">3</option>
+                            <option value="4">4</option>
+                            <option value="5">5</option>
+                            <option value="6">6</option>
+                            <option value="7">7+</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="message">Special Requests</label>
+                        <textarea id="message" name="message" class="form-input" placeholder="Dietary restrictions, occasion, seating preference..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Request Reservation</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

@@ -1,0 +1,107 @@
+# LLM Prompt Templates for DaimoArc CRM
+# Italian copy generation for mockups and emails
+
+mockup_copy:
+  description: "Generate Italian copy for mockup based on business data"
+  template: |
+    Sei un copywriter esperto specializzato in siti web professionali per arti mestoli.
+    Genera contenuti in italiano naturale e professionale per un sito web demo.
+
+    Dati azienda:
+    - Ragione sociale: {business_name}
+    - Città: {city}
+    - Telefono: {phone}
+    - Indirizzo: {address}
+    - Sede/provincia: {province}
+    - Numero medio recensioni Google: {review_count}
+    - Valutazione Google: {google_rating}
+    - Tipologia: {niche}
+
+    Obiettivi:
+    1. Titolo principale (max 8 parole): Deve essere chiaro e professionale
+    2. Sottotitolo (max 20 parole): Chiamata all'azione soft, enfatizza beneficio
+    3. 3 servizi/offerte (max 15 parole ciascuno): Specifici per la nicchia
+    4. Testimonianze (3, falsi ma realistici): Nome cognome città, recensione breve
+    5. Call-to-action: Invito alla richiesta di preventivo gratuito
+
+    Regole:
+    - Usa il "Lei" (formale)
+    - Nessun prezzo nel testo
+    - Evita claim esagerati
+    - Mantieni tono professionale ma accessibile
+    - Non inventare fatti non verificati
+
+    Output in formato JSON:
+    {{
+        "hero_title": "...",
+        "hero_subtitle": "...",
+        "services": [
+            {{"title": "...", "description": "..."}},
+            ...
+        ],
+        "testimonials": [
+            {{"name": "...", "city": "...", "text": "..."}},
+            ...
+        ],
+        "cta": "..."
+    }}
+
+email_subject_ab:
+  description: "Generate A/B test email subject lines"
+  template: |
+    Genera 3 opzioni di oggetto per email di cold outreach in italiano.
+    Il destinatario è: {owner_name} (proprietario di {business_name} a {city})
+
+    Regole:
+    - Massimo 60 caratteri
+    - Corto, diretto, interessante
+    - Nessun prezzo/esagerazione
+    - Usa "Lei" formale
+    - Alterna tono professionale e curioso
+
+    Restituisci JSON:
+    {{"subjects": ["...", "...", "..."]}}
+
+email_opener_ab:
+  description: "Generate A/B test email openers"
+  template: |
+    Genera 3 opzioni di apertura email in italiano per cold outreach.
+    Destinatario: {owner_name}, proprietario di {business_name}, {city}
+    Dati verificati: {verified_fact}
+
+    Regole:
+    - Massimo 2-3 frasi (80-130 parole totale)
+    - Usa "Lei" formale
+    - Personalizzazione da fatti verificati
+    - Nessun prezzo
+    - CTA soft: "Le farebbe piacere dare un'occhiata?"
+
+    Restituisci JSON:
+    {{"openers": ["...", "...", "..."]}}
+
+email_body:
+  description: "Generate email body with mockup link"
+  template: |
+    Scrivi un'email di cold outreach in italiano naturale per:
+    {business_name} a {city}
+    Proprietario: {owner_name}
+
+    Dati verificati:
+    - {verified_fact}
+    - {weakness_observation}
+
+    Link mockup: {mockup_url}
+
+    Regole:
+    - Testo pieno: 80-130 parole
+    - Usa "Lei" formale
+    - Nessun prezzo
+    - Un solo link: il mockup
+    - CTA soft: "Se interessato, risponda a questa email"
+    - Firma: Haris, DaimoArc, contact@daimoarc.com
+
+    Formato: Subject: [oggetto]
+
+    [corpo email]
+    ---
+    Haris | DaimoArc <contact@daimoarc.com>

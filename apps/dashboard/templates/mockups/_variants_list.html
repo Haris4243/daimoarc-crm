@@ -1,0 +1,115 @@
+{# Variants List Partial #}
+<div class="space-y-6">
+    <!-- Base Variant (A) -->
+    <div class="bg-white rounded-xl border border-neutral-200 overflow-hidden">
+        <div class="bg-neutral-50 border-b border-neutral-200 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <span class="badge badge-primary">A (Base)</span>
+                <h3 class="font-medium text-neutral-900">Original Version</h3>
+                {% if mockup.variants|length > 0 %}
+                <span class="badge badge-success">Control</span>
+                {% else %}
+                <span class="badge badge-warning">No variants yet</span>
+                {% endif %}
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="/mockups/{{ mockup.mockup_id }}/html?variant=A" target="_blank" class="btn btn-outline btn-sm">View</a>
+            </div>
+        </div>
+        <div class="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="md:col-span-2">
+                <div class="text-sm text-neutral-600 mb-2">Stats</div>
+                <div class="grid grid-cols-3 gap-4 text-sm">
+                    <div><span class="text-neutral-400">Visits</span><br><span class="font-medium text-neutral-900">{{ mockup.visit_count }}</span></div>
+                    <div><span class="text-neutral-400">Conversions</span><br><span class="font-medium text-neutral-900">{{ mockup.conversion_count }}</span></div>
+                    <div><span class="text-neutral-400">Rate</span><br><span class="font-medium text-neutral-900">{{ '%.1f' % (mockup.conversion_count / mockup.visit_count * 100) if mockup.visit_count > 0 else 0 }}%</span></div>
+                </div>
+            </div>
+            <div class="md:col-span-1 text-right">
+                <a href="/mockups/{{ mockup.mockup_id }}/html?variant=A" target="_blank" class="btn btn-primary">Open Variant A</a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Generated Variants (B, C, D, E) -->
+    {% for variant in mockup.variants %}
+    <div class="bg-white rounded-xl border border-neutral-200 overflow-hidden {% if variant.is_winner %}ring-2 ring-emerald-500{% endif %}">
+        <div class="bg-neutral-50 border-b border-neutral-200 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+            <div class="flex items-center gap-4">
+                <span class="badge badge-{% if variant.is_winner %}success{% else %}secondary{% endif %}">{{ variant.name }}</span>
+                <h3 class="font-medium text-neutral-900">{{ variant.changes.name if variant.changes else 'Variant' }}</h3>
+                {% if variant.is_winner %}
+                <span class="badge badge-success flex items-center gap-1">
+                    <svg class="w-3 h-3" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                    Winner
+                </span>
+                {% endif %}
+            </div>
+            <div class="flex items-center gap-2">
+                <a href="/mockups/{{ mockup.mockup_id }}/html?variant={{ variant.name }}" target="_blank" class="btn btn-outline btn-sm">View</a>
+                {% if not variant.is_winner %}
+                <button
+                    hx-post="/mockups/{{ mockup.mockup_id }}/variants/{{ variant.variant_id }}/declare-winner"
+                    hx-target="closest .bg-white"
+                    hx-swap="outerHTML"
+                    hx-confirm="Declare this variant as winner? This will make it the default version."
+                    class="btn btn-success btn-sm"
+                >
+                    <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z" /></svg>
+                    Set as Winner
+                </button>
+                {% endif %}
+                <button
+                    hx-delete="/mockups/{{ mockup.mockup_id }}/variants/{{ variant.variant_id }}"
+                    hx-target="closest .bg-white"
+                    hx-swap="outerHTML"
+                    hx-confirm="Delete this variant?"
+                    class="btn btn-outline btn-sm text-red-600 hover:bg-red-50 border-red-200"
+                >
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" /></svg>
+                </button>
+            </div>
+        </div>
+        <div class="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="md:col-span-2">
+                <div class="text-sm text-neutral-600 mb-2">Changes Applied</div>
+                <div class="flex flex-wrap gap-2">
+                    {% if variant.changes %}
+                        {% for key, value in variant.changes.items() %}
+                        <span class="badge badge-outline">{{ key|replace('_', ' ')|title }}: {{ value }}</span>
+                        {% endfor %}
+                    {% else %}
+                        <span class="text-sm text-neutral-400">No specific changes recorded</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="md:col-span-1">
+                <div class="text-sm text-neutral-600 mb-2">Stats</div>
+                <div class="grid grid-cols-3 gap-4 text-sm mb-4">
+                    <div><span class="text-neutral-400">Visits</span><br><span class="font-medium text-neutral-900">{{ variant.visit_count }}</span></div>
+                    <div><span class="text-neutral-400">Conversions</span><br><span class="font-medium text-neutral-900">{{ variant.conversion_count }}</span></div>
+                    <div><span class="text-neutral-400">Rate</span><br><span class="font-medium text-neutral-900">{{ '%.1f' % (variant.conversion_count / variant.visit_count * 100) if variant.visit_count > 0 else 0 }}%</span></div>
+                </div>
+                <a href="/mockups/{{ mockup.mockup_id }}/html?variant={{ variant.name }}" target="_blank" class="btn btn-outline w-full">Open {{ variant.name }}</a>
+            </div>
+        </div>
+    </div>
+    {% endfor %}
+
+    {% if mockup.variants|length == 0 %}
+    <div class="bg-white rounded-xl border border-neutral-200 p-12 text-center">
+        <svg class="w-12 h-12 text-neutral-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z" /></svg>
+        <h3 class="text-lg font-medium text-neutral-900 mb-2">No A/B Variants Yet</h3>
+        <p class="text-neutral-500 mb-6 max-w-md mx-auto">Create variants to test different hero copy, color schemes, or layouts against the base version.</p>
+        <button
+            hx-post="/mockups/{{ mockup.mockup_id }}/variants"
+            hx-target="#variants-container"
+            hx-swap="innerHTML"
+            class="btn btn-primary"
+        >
+            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+            Create First Variant
+        </button>
+    </div>
+    {% endif %}
+</div>

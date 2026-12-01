@@ -10,7 +10,7 @@ from .campaigns import Campaign, SequenceStep, EmailVariant
 from .outbound_messages import OutboundMessage
 from .inbound_messages import InboundMessage
 from .suppression_list import SuppressionList
-from .mockups import Mockup, MockupVisit
+from .mockups import Mockup, MockupVisit, MockupVariant, MockupApproval
 from .crm import Deal, DealStage, DealService, Project, Milestone, Payment, Retainer, Task, Activity
 from .system import Settings, LlmUsage, SystemEvent, JobRun, User, UserSession
 from .enums import (
@@ -45,6 +45,8 @@ __all__ = [
     "SuppressionList",
     "Mockup",
     "MockupVisit",
+    "MockupVariant",
+    "MockupApproval",
     # CRM models
     "Deal",
     "DealStage",

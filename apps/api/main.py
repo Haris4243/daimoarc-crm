@@ -9,6 +9,10 @@ from starlette.middleware.sessions import SessionMiddleware
 from apps.api.database import init_db, engine
 from apps.dashboard.main import router as dashboard_router
 from apps.dashboard.auth import router as auth_router
+from apps.api.routers.enrichment import router as enrichment_router
+from apps.api.routers.mockups import router as mockups_router
+from apps.api.routers.public import router as public_router
+from apps.api.routers.validation import router as validation_router
 
 
 @asynccontextmanager
@@ -33,6 +37,10 @@ app.add_middleware(SessionMiddleware, secret_key="dev-secret-change-in-productio
 # Include routers
 app.include_router(dashboard_router)
 app.include_router(auth_router)
+app.include_router(enrichment_router)
+app.include_router(mockups_router)
+app.include_router(public_router)
+app.include_router(validation_router)
 
 
 # Root redirect to dashboard (now at /)

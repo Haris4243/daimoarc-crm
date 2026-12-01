@@ -1,0 +1,188 @@
+{% extends "base.html" %}
+
+{% set niche_label = "Beauty & Wellness" %}
+{% set primary_color = "#ec4899" %}
+{% set primary_dark = "#db2777" %}
+{% set secondary_color = "#64748b" %}
+{% set accent_color = "#f3f4f6" %}
+{% set services_list = ["Haircuts & Styling", "Color & Highlights", "Treatments & Masks", "Bridal & Events", "Manicure & Pedicure", "Facial & Skincare"] %}
+
+{% block sections %}
+<!-- Services Section -->
+<section id="services" class="section section-alt">
+    <div class="container">
+        <h2>Our Services</h2>
+        <p style="color: var(--text-muted); max-width: 600px; margin-bottom: 2.5rem;">
+            Discover our full range of beauty services designed to make you look and feel your best.
+        </p>
+        <div class="grid grid-3">
+            {% for service in services_list %}
+            <div class="card">
+                <div class="service-item">
+                    <div class="service-icon">
+                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                            {% if loop.index == 1 %}
+                            <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
+                            <circle cx="9" cy="7" r="4"></circle>
+                            <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
+                            <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
+                            {% elif loop.index == 2 %}
+                            <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path>
+                            <path d="M12 6v6l4 2"></path>
+                            {% elif loop.index == 3 %}
+                            <path d="M12 2.69l5.66 5.66a8 8 0 1 1-11.31 0z"></path>
+                            {% elif loop.index == 4 %}
+                            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"></path>
+                            {% elif loop.index == 5 %}
+                            <path d="M12 22c5.523 0 10-4.477 10-10S17.523 2 12 2 2 6.477 2 12s4.477 10 10 10z"></path>
+                            <path d="M12 6v6l4 2"></path>
+                            {% else %}
+                            <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
+                            <circle cx="12" cy="13" r="4"></circle>
+                            {% endif %}
+                        </svg>
+                    </div>
+                    <div>
+                        <h3 style="font-size: 1.125rem; margin-bottom: 0.5rem;">{{ service }}</h3>
+                        <p style="color: var(--text-muted); font-size: 0.875rem;">Expert {{ service.lower() }} services</p>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Gallery/About Section -->
+<section id="about" class="section">
+    <div class="container">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center;">
+            <div>
+                <h2>Experience the {{ business_name }} Difference</h2>
+                <p style="color: var(--text-muted); margin-bottom: 1.5rem;">
+                    Our team of certified professionals brings years of experience and passion for beauty to every appointment. We use only premium products and stay current with the latest trends and techniques.
+                </p>
+                <ul style="list-style: none;">
+                    <li style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        Certified stylists & aestheticians
+                    </li>
+                    <li style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        Premium, cruelty-free products
+                    </li>
+                    <li style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        Relaxing, modern atmosphere
+                    </li>
+                    <li style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        Personalized consultations
+                    </li>
+                </ul>
+            </div>
+            <div class="card" style="background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; text-align: center; padding: 3rem;">
+                <h3 style="color: white; margin-bottom: 1rem;">Book Your Appointment</h3>
+                <p style="opacity: 0.9; margin-bottom: 1.5rem;">Ready for a fresh look? We'd love to help.</p>
+                {% if phone_e164 %}
+                <a href="tel:{{ phone_e164 }}" class="btn btn-primary" style="background: white; color: var(--primary);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                    Call: {{ phone_e164 }}
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Testimonials Section -->
+<section id="testimonials" class="section section-alt">
+    <div class="container">
+        <h2>What Our Clients Say</h2>
+        <div class="grid grid-3">
+            {% set testimonials = [
+                {"text": "Absolutely love my new color! The stylist listened to exactly what I wanted and delivered perfectly.", "author": "Sofia M.", "location": "Milano"},
+                {"text": "Best facial I've ever had. My skin has never looked better. The atmosphere is so relaxing too.", "author": "Elena K.", "location": "Roma"},
+                {"text": "Professional, talented, and so welcoming. I won't go anywhere else for my hair now!", "author": "Chiara B.", "location": "Firenze"}
+            ] %}
+            {% for testimonial in testimonials %}
+            <div class="card testimonial">
+                <p style="font-style: italic; margin-bottom: 1rem;">{{ testimonial.text }}</p>
+                <cite>{{ testimonial.author }}, {{ testimonial.location }}</cite>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Contact Section -->
+<section id="contact" class="section">
+    <div class="container">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: start;">
+            <div>
+                <h2>Visit Us</h2>
+                <p style="color: var(--text-muted); margin-bottom: 2rem;">We'd love to welcome you to our salon in {{ city }}.</p>
+                <div style="margin-bottom: 1.5rem;">
+                    {% if phone_e164 %}
+                    <p style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                        <a href="tel:{{ phone_e164 }}" style="font-size: 1.125rem;">{{ phone_e164 }}</a>
+                    </p>
+                    {% endif %}
+                    {% if email %}
+                    <p style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                        <a href="mailto:{{ email }}">{{ email }}</a>
+                    </p>
+                    {% endif %}
+                    {% if address %}
+                    <p style="display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 0.75rem;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                        {{ address }}, {{ city }}, {{ province or region }}
+                    </p>
+                    {% endif %}
+                    <p style="display: flex; align-items: center; gap: 0.75rem; margin-top: 1.5rem; color: var(--text-muted);">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                        Mon-Sat: 9:00 - 20:00 | Sun: Closed
+                    </p>
+                </div>
+            </div>
+            <div class="card contact-form">
+                <h3 style="margin-bottom: 1.5rem;">Book an Appointment</h3>
+                <form action="#" method="POST">
+                    <div class="form-group">
+                        <label class="form-label" for="name">Your Name</label>
+                        <input type="text" id="name" name="name" class="form-input" placeholder="Maria Rossi" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="email">Email Address</label>
+                        <input type="email" id="email" name="email" class="form-input" placeholder="maria@email.it" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="phone">Phone</label>
+                        <input type="tel" id="phone" name="phone" class="form-input" placeholder="+39 3XX XXXXXXX" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="service">Service</label>
+                        <select id="service" name="service" class="form-input" required>
+                            <option value="">Select a service</option>
+                            {% for service in services_list %}
+                            <option value="{{ service }}">{{ service }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="preferred_date">Preferred Date</label>
+                        <input type="date" id="preferred_date" name="preferred_date" class="form-input" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="message">Notes (optional)</label>
+                        <textarea id="message" name="message" class="form-input" placeholder="Any specific requests or allergies..."></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Request Appointment</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

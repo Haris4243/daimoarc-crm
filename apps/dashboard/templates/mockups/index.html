@@ -1,0 +1,120 @@
+{# Mockups Index for a Company #}
+{% extends "base.html" %}
+
+{% block title %}Mockups: {{ company.business_name }} | DaimoArc{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-neutral-50">
+    <!-- Header -->
+    <header class="bg-white border-b border-neutral-200 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-4">
+                    <a href="/leads" class="text-neutral-500 hover:text-neutral-700">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
+                    </a>
+                    <div>
+                        <h1 class="text-lg font-semibold text-neutral-900">{{ company.business_name }}</h1>
+                        <p class="text-sm text-neutral-500">{{ company.city }} · {{ company.niche.label }} · Tier {{ company.tier.value }}</p>
+                    </div>
+                </div>
+                <a href="/leads" class="btn btn-outline">Back to Leads</a>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Generate Mockup Button (if no mockups) -->
+        {% if mockups|length == 0 %}
+        <div class="bg-white rounded-xl border border-neutral-200 p-8 text-center">
+            <svg class="w-16 h-16 text-neutral-300 mx-auto mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 21a4 4 0 01-4-4V5a2 2 0 012-2h4a2 2 0 012 2v12a4 4 0 01-4 4zm0 0h12a2 2 0 002-2v-4a2 2 0 00-2-2h-2.343M11 7.343l1.657-1.657a2 2 0 012.828 0l2.829 2.829a2 2 0 010 2.828l-8.486 8.485M7 17h.01" /></svg>
+            <h2 class="text-xl font-semibold text-neutral-900 mb-2">No Mockups Yet</h2>
+            <p class="text-neutral-500 mb-6 max-w-md mx-auto">Generate a professional website mockup for this lead to showcase your services.</p>
+            <button
+                hx-post="/api/mockups/generate"
+                hx-vals='{"company_id": "{{ company.id }}", "template_niche": "{{ company.niche.value }}", "variant_count": 2}'
+                hx-target="#mockups-container"
+                hx-swap="innerHTML"
+                hx-indicator="#generate-indicator"
+                class="btn btn-primary"
+            >
+                <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4" /></svg>
+                Generate Mockup
+            </button>
+            <span id="generate-indicator" class="htmx-indicator ml-3 text-sm text-neutral-500">Generating...</span>
+        </div>
+        {% else %}
+        <!-- Mockups List -->
+        <div id="mockups-container" class="space-y-6">
+            {% for mockup in mockups %}
+            <div class="bg-white rounded-xl border border-neutral-200 overflow-hidden">
+                <div class="bg-neutral-50 border-b border-neutral-200 px-6 py-4 flex flex-wrap items-center justify-between gap-4">
+                    <div class="flex items-center gap-4">
+                        <span class="badge badge-primary">{{ mockup.niche_template|title }} Template</span>
+                        <span class="badge badge-{{ mockup.status|replace('_', '-') }} text-lg px-3 py-1">{{ mockup.status|replace('_', ' ')|title }}</span>
+                        <div class="text-sm text-neutral-500">
+                            Generated: {{ mockup.generated_at.strftime('%d/%m/%Y %H:%M') }}
+                            · {{ mockup.visit_count }} visits
+                            · {{ mockup.variants|length + 1 }} variant(s)
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <a href="/mockups/{{ mockup.mockup_id }}/preview" class="btn btn-primary">
+                            <svg class="w-4 h-4 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z" /><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M2.458 12C3.732 7.943 7.523 5 12 5c4.478 0 8.268 2.943 9.542 7-1.274 4.057-5.064 7-9.542 7-4.477 0-8.268-2.943-9.542-7z" /></svg>
+                            Preview
+                        </a>
+                    </div>
+                </div>
+
+                <div class="p-6 grid grid-cols-1 md:grid-cols-4 gap-6">
+                    <!-- Preview Thumbnail -->
+                    <div class="md:col-span-1">
+                        <iframe
+                            src="/mockups/{{ mockup.mockup_id }}/html"
+                            class="w-full h-48 rounded-lg border border-neutral-200 bg-white"
+                            title="Mockup: {{ company.business_name }}"
+                            sandbox="allow-scripts allow-same-origin"
+                            loading="lazy"
+                        ></iframe>
+                    </div>
+
+                    <!-- Details & Actions -->
+                    <div class="md:col-span-3 space-y-4">
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4 text-sm">
+                            <div><span class="text-neutral-500">Status</span><br><span class="font-medium badge badge-{{ mockup.status|replace('_', '-') }}">{{ mockup.status|replace('_', ' ')|title }}</span></div>
+                            <div><span class="text-neutral-500">Visits</span><br><span class="font-medium text-neutral-900">{{ mockup.visit_count }}</span></div>
+                            <div><span class="text-neutral-500">Conversions</span><br><span class="font-medium text-neutral-900">{{ mockup.conversion_count }}</span></div>
+                            <div><span class="text-neutral-500">Rate</span><br><span class="font-medium text-neutral-900">{{ '%.1f' % (mockup.conversion_count / mockup.visit_count * 100) if mockup.visit_count > 0 else 0 }}%</span></div>
+                        </div>
+
+                        <div class="flex flex-wrap items-center gap-3 pt-4 border-t border-neutral-200">
+                            <a href="/mockups/{{ mockup.mockup_id }}/preview" class="btn btn-primary btn-sm">Preview</a>
+                            <a href="/mockups/{{ mockup.mockup_id }}/edit" class="btn btn-outline btn-sm">Edit</a>
+                            <a href="/mockups/{{ mockup.mockup_id }}/variants" class="btn btn-outline btn-sm">Variants</a>
+                            <a href="/mockups/{{ mockup.mockup_id }}/approval" class="btn btn-outline btn-sm">Approval</a>
+                            <a href="/mockups/{{ mockup.mockup_id }}/email-preview" class="btn btn-outline btn-sm">Email</a>
+                            <a href="/mockups/{{ mockup.mockup_id }}/html" target="_blank" class="btn btn-outline btn-sm">Public URL</a>
+                        </div>
+
+                        {% if mockup.approvals|length > 0 %}
+                        <div class="pt-4 border-t border-neutral-200">
+                            <div class="text-sm text-neutral-600 mb-2">Latest Approval:</div>
+                            <div class="flex flex-wrap items-center gap-2">
+                                {% set latest = mockup.approvals[-1] %}
+                                <span class="badge badge-{{ latest.status|replace('_', '-') }}">{{ latest.status|replace('_', ' ')|title }}</span>
+                                <span class="text-sm text-neutral-500">By {{ latest.reviewed_by }} · {{ latest.reviewed_at.strftime('%d/%m/%Y %H:%M') if latest.reviewed_at else 'Pending' }}</span>
+                                {% if latest.feedback %}
+                                <span class="text-sm text-neutral-500">"{{ latest.feedback[:80] }}{% if latest.feedback|length > 80 %}...{% endif %}"</span>
+                                {% endif %}
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        {% endif %}
+    </main>
+</div>
+{% endblock %}

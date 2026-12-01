@@ -11,9 +11,12 @@ from datetime import datetime
 from apps.api.database import get_db
 from apps.api.models import (
     LeadTier, NicheCategory, City, WebsiteType,
-    Company, ScrapeJob, ScrapeJobStatus, CompanyStatus, CompanySize, User
+    Company, ScrapeJob, ScrapeJobStatus, CompanyStatus, CompanySize, User,
+    Mockup, MockupVariant, MockupApproval
 )
 from apps.dashboard.auth import get_current_user, require_auth
+from apps.enrichment import EnrichCompanyService, WebsiteAnalyzer
+from apps.mockups import MockupGenerator
 
 router = APIRouter()
 templates = Jinja2Templates(directory="apps/dashboard/templates")
@@ -543,3 +546,653 @@ async def start_all_pending(
         job.started_at = datetime.utcnow()
 
     return await scraping_matrix(request, db)
+
+
+# ============================================================
+# Enrichment Endpoints
+# ============================================================
+
+@router.post("/leads/{lead_id}/enrich", response_class=HTMLResponse)
+async def enrich_lead(
+    lead_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Enrich a lead by analyzing their website."""
+    result = await db.execute(select(Company).where(Company.id == lead_id, Company.is_deleted == False))
+    lead = result.scalar_one_or_none()
+
+    if not lead:
+        return HTMLResponse("Lead not found", status_code=404)
+
+    if not lead.website_url:
+        return HTMLResponse("Lead has no website URL", status_code=400)
+
+    service = EnrichCompanyService()
+    try:
+        enrichment_result = await service.enrich_company(str(lead_id))
+        await db.refresh(lead)
+        return templates.TemplateResponse("leads/_row.html", {"request": request, "lead": lead, "enrichment_result": enrichment_result})
+    finally:
+        await service.close()
+
+
+@router.get("/enrichment/status", response_class=HTMLResponse)
+async def enrichment_status(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Show enrichment status overview."""
+    total = await db.scalar(select(func.count(Company.id)))
+    with_website = await db.scalar(select(func.count(Company.id)).where(Company.website_url != None, Company.is_deleted == False))
+    enriched = await db.scalar(select(func.count(Company.id)).where(Company.status == CompanyStatus.ENRICHED, Company.is_deleted == False))
+
+    return templates.TemplateResponse("enrichment/status.html", {
+        "request": request,
+        "total_leads": total or 0,
+        "leads_with_website": with_website or 0,
+        "enriched_leads": enriched or 0,
+        "user": get_user_context(current_user),
+    })
+
+
+# ============================================================
+# Mockup Endpoints
+# ============================================================
+
+@router.get("/mockups/{company_id}", response_class=HTMLResponse)
+async def mockups_for_company(
+    company_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """List all mockups for a company."""
+    result = await db.execute(
+        select(Company).where(Company.id == company_id, Company.is_deleted == False)
+    )
+    company = result.scalar_one_or_none()
+
+    if not company:
+        return HTMLResponse("Company not found", status_code=404)
+
+    # Get mockups with variants and approvals
+    from sqlalchemy.orm import selectinload
+    mockups_result = await db.execute(
+        select(Mockup)
+        .options(
+            selectinload(Mockup.variants),
+            selectinload(Mockup.approvals),
+        )
+        .where(Mockup.company_id == company_id)
+        .order_by(Mockup.generated_at.desc())
+    )
+    mockups = mockups_result.scalars().all()
+
+    return templates.TemplateResponse("mockups/index.html", {
+        "request": request,
+        "company": company,
+        "mockups": mockups,
+        "user": get_user_context(current_user),
+    })
+
+
+@router.get("/mockups/{mockup_id}/preview", response_class=HTMLResponse)
+async def mockup_preview(
+    mockup_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Preview a mockup."""
+    from sqlalchemy.orm import selectinload
+    result = await db.execute(
+        select(Mockup)
+        .options(
+            selectinload(Mockup.variants),
+            selectinload(Mockup.approvals),
+            selectinload(Mockup.company)
+        )
+        .where(Mockup.mockup_id == mockup_id)
+    )
+    mockup = result.scalar_one_or_none()
+
+    if not mockup:
+        return HTMLResponse("Mockup not found", status_code=404)
+
+    return templates.TemplateResponse("mockups/preview.html", {
+        "request": request,
+        "mockup": mockup,
+        "user": get_user_context(current_user),
+    })
+
+
+@router.get("/mockups/{mockup_id}/edit", response_class=HTMLResponse)
+async def mockup_edit(
+    mockup_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Edit a mockup."""
+    from sqlalchemy.orm import selectinload
+    result = await db.execute(
+        select(Mockup)
+        .options(
+            selectinload(Mockup.company)
+        )
+        .where(Mockup.mockup_id == mockup_id)
+    )
+    mockup = result.scalar_one_or_none()
+
+    if not mockup:
+        return HTMLResponse("Mockup not found", status_code=404)
+
+    generator = MockupGenerator()
+    template_config = generator.get_template_config(mockup.niche_template)
+    colors = template_config.get("colors", generator.template_configs["trades"]["colors"])
+
+    return templates.TemplateResponse("mockups/edit.html", {
+        "request": request,
+        "mockup": mockup,
+        "user": get_user_context(current_user),
+        "primary_color": colors.get("primary", "#0ea5e9"),
+        "secondary_color": colors.get("secondary", "#64748b"),
+        "accent_color": colors.get("accent", "#f59e0b"),
+    })
+
+
+@router.put("/mockups/{mockup_id}/update", response_class=HTMLResponse)
+async def mockup_update(
+    mockup_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Update a mockup with new customizations."""
+    from sqlalchemy.orm import selectinload
+    result = await db.execute(
+        select(Mockup)
+        .options(
+            selectinload(Mockup.company)
+        )
+        .where(Mockup.mockup_id == mockup_id)
+    )
+    mockup = result.scalar_one_or_none()
+
+    if not mockup:
+        return HTMLResponse("Mockup not found", status_code=404)
+
+    form = await request.form()
+    customizations = {
+        "business_name": form.get("business_name"),
+        "city": form.get("city"),
+        "province": form.get("province"),
+        "phone_e164": form.get("phone_e164"),
+        "email": form.get("email"),
+        "address": form.get("address"),
+        "website_url": form.get("website_url"),
+        "primary_color": form.get("primary_color"),
+        "secondary_color": form.get("secondary_color"),
+        "accent_color": form.get("accent_color"),
+        "hero_subtitle": form.get("hero_subtitle"),
+        "footer_tagline": form.get("footer_tagline"),
+        "meta_description": form.get("meta_description"),
+        "niche_template": form.get("niche_template"),
+    }
+    # Remove None values
+    customizations = {k: v for k, v in customizations.items() if v is not None and v != ""}
+
+    generator = MockupGenerator()
+    await generator.update_mockup(mockup_id, customizations)
+
+    # Reload mockup
+    await db.refresh(mockup)
+    result = await db.execute(
+        select(Mockup)
+        .options(
+            selectinload(Mockup.company)
+        )
+        .where(Mockup.mockup_id == mockup_id)
+    )
+    mockup = result.scalar_one_or_none()
+
+    template_config = generator.get_template_config(mockup.niche_config.niche_template)
+    colors = template_config.get("colors", generator.template_configs["trades"]["colors"])
+
+    # Return updated preview iframe content
+    company = mockup.company
+    preview_html = generator._render_mockup(
+        company,
+        template_config,
+        customizations=customizations,
+        edit_mode=False,
+    )
+
+    return HTMLResponse(preview_html)
+
+
+@router.get("/mockups/{mockup_id}/variants", response_class=HTMLResponse)
+async def mockup_variants(
+    mockup_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Manage A/B variants for a mockup."""
+    from sqlalchemy.orm import selectinload
+    result = await db.execute(
+        select(Mockup)
+        .options(
+            selectinload(Mockup.variants),
+            selectinload(Mockup.company)
+        )
+        .where(Mockup.mockup_id == mockup_id)
+    )
+    mockup = result.scalar_one_or_none()
+
+    if not mockup:
+        return HTMLResponse("Mockup not found", status_code=404)
+
+    return templates.TemplateResponse("mockups/variants.html", {
+        "request": request,
+        "mockup": mockup,
+        "user": get_user_context(current_user),
+    })
+
+
+@router.post("/mockups/{mockup_id}/variants", response_class=HTMLResponse)
+async def mockup_create_variants(
+    mockup_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Create new A/B variants."""
+    form = await request.form()
+    variant_count = int(form.get("variant_count", 2))
+
+    from sqlalchemy.orm import selectinload
+    result = await db.execute(
+        select(Mockup)
+        .options(
+            selectinload(Mockup.variants),
+            selectinload(Mockup.company)
+        )
+        .where(Mockup.mockup_id == mockup_id)
+    )
+    mockup = result.scalar_one_or_none()
+
+    if not mockup:
+        return HTMLResponse("Mockup not found", status_code=404)
+
+    # Check existing variants
+    from sqlalchemy import func
+    existing_count = await db.scalar(
+        select(func.count(MockupVariant.variant_id)).where(MockupVariant.mockup_id == mockup_id)
+    )
+    if existing_count + variant_count > 4:
+        return HTMLResponse("Maximum 4 variants allowed (A + 3)", status_code=400)
+
+    generator = MockupGenerator()
+    template_config = generator.get_template_config(mockup.niche_template)
+    mockup_dir = generator.storage_path / mockup.slug
+
+    variants = generator._generate_variants(
+        mockup.company, template_config, mockup_id, variant_count, mockup_dir
+    )
+
+    for variant in variants:
+        db.add(variant)
+
+    await db.commit()
+
+    # Reload with new variants
+    result = await db.execute(
+        select(Mockup)
+        .options(
+            selectinload(Mockup.variants),
+            selectinload(Mockup.company)
+        )
+        .where(Mockup.mockup_id == mockup_id)
+    )
+    mockup = result.scalar_one_or_none()
+
+    return templates.TemplateResponse("mockups/_variants_list.html", {
+        "request": request,
+        "mockup": mockup,
+    })
+
+
+@router.delete("/mockups/{mockup_id}/variants/{variant_id}", response_class=HTMLResponse)
+async def mockup_delete_variant(
+    mockup_id: str,
+    variant_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Delete a variant."""
+    result = await db.execute(
+        select(MockupVariant).where(
+            MockupVariant.variant_id == variant_id,
+            MockupVariant.mockup_id == mockup_id
+        )
+    )
+    variant = result.scalar_one_or_none()
+
+    if not variant:
+        return HTMLResponse("Variant not found", status_code=404)
+
+    await db.delete(variant)
+    await db.commit()
+
+    # Reload mockup
+    from sqlalchemy.orm import selectinload
+    result = await db.execute(
+        select(Mockup)
+        .options(
+            selectinload(Mockup.variants),
+            selectinload(Mockup.company)
+        )
+        .where(Mockup.mockup_id == mockup_id)
+    )
+    mockup = result.scalar_one_or_none()
+
+    return templates.TemplateResponse("mockups/_variants_list.html", {
+        "request": request,
+        "mockup": mockup,
+    })
+
+
+@router.post("/mockups/{mockup_id}/variants/{variant_id}/declare-winner", response_class=HTMLResponse)
+async def mockup_declare_winner(
+    mockup_id: str,
+    variant_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Declare a variant as winner (becomes new base)."""
+    # Get the variant
+    result = await db.execute(
+        select(MockupVariant).where(
+            MockupVariant.variant_id == variant_id,
+            MockupVariant.mockup_id == mockup_id
+        )
+    )
+    variant = result.scalar_one_or_none()
+
+    if not variant:
+        return HTMLResponse("Variant not found", status_code=404)
+
+    # Get the main mockup
+    result = await db.execute(
+        select(Mockup).where(Mockup.mockup_id == mockup_id)
+    )
+    mockup = result.scalar_one_or_none()
+
+    if not mockup:
+        return HTMLResponse("Mockup not found", status_code=404)
+
+    # Swap: variant becomes new base, old base becomes a variant
+    generator = MockupGenerator()
+
+    # Copy variant HTML to main
+    import shutil
+    variant_path = generator.storage_path / variant.html_path
+    main_path = generator.storage_path / mockup.html_path
+    shutil.copy2(variant_path, main_path)
+
+    # Update main mockup record
+    mockup.html_path = variant.html_path
+    mockup.updated_at = datetime.utcnow()
+
+    # Mark variant as winner, unmark others
+    variants_result = await db.execute(
+        select(MockupVariant).where(MockupVariant.mockup_id == mockup_id)
+    )
+    all_variants = variants_result.scalars().all()
+    for v in all_variants:
+        v.is_winner = (v.variant_id == variant_id)
+
+    await db.commit()
+
+    # Reload
+    result = await db.execute(
+        select(Mockup)
+        .options(
+            selectinload(Mockup.variants),
+            selectinload(Mockup.company)
+        )
+        .where(Mockup.mockup_id == mockup_id)
+    )
+    mockup = result.scalar_one_or_none()
+
+    return templates.TemplateResponse("mockups/_variants_list.html", {
+        "request": request,
+        "mockup": mockup,
+    })
+
+
+@router.get("/mockups/{mockup_id}/approval", response_class=HTMLResponse)
+async def mockup_approval(
+    mockup_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Approval workflow page."""
+    from sqlalchemy.orm import selectinload
+    result = await db.execute(
+        select(Mockup)
+        .options(
+            selectinload(Mockup.variants),
+            selectinload(Mockup.approvals),
+            selectinload(Mockup.company)
+        )
+        .where(Mockup.mockup_id == mockup_id)
+    )
+    mockup = result.scalar_one_or_none()
+
+    if not mockup:
+        return HTMLResponse("Mockup not found", status_code=404)
+
+    return templates.TemplateResponse("mockups/approval.html", {
+        "request": request,
+        "mockup": mockup,
+        "user": get_user_context(current_user),
+    })
+
+
+@router.post("/mockups/{mockup_id}/approve", response_class=HTMLResponse)
+async def mockup_approve_action(
+    mockup_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Approve/reject/request changes for a mockup."""
+    form = await request.form()
+    status = form.get("status", "approved")
+    feedback = form.get("feedback")
+    requested_changes = form.get("requested_changes")
+
+    from sqlalchemy.orm import selectinload
+    result = await db.execute(
+        select(Mockup)
+        .options(
+            selectinload(Mockup.variants),
+            selectinload(Mockup.approvals),
+            selectinload(Mockup.company)
+        )
+        .where(Mockup.mockup_id == mockup_id)
+    )
+    mockup = result.scalar_one_or_none()
+
+    if not mockup:
+        return HTMLResponse("Mockup not found", status_code=404)
+
+    # Create approval record
+    approval = MockupApproval(
+        mockup_id=mockup_id,
+        status=status,
+        requested_by=current_user.user_id,
+        reviewed_by=current_user.user_id,
+        reviewed_at=datetime.utcnow(),
+        feedback=feedback,
+        requested_changes=requested_changes.split('\n') if requested_changes else [],
+    )
+    db.add(approval)
+
+    # Update mockup status
+    if status == "approved":
+        mockup.status = "approved"
+        company = await db.get(Company, mockup.company_id)
+        if company:
+            company.status = CompanyStatus.MOCKUP_APPROVED
+            company.status_changed_at = datetime.utcnow()
+    elif status == "rejected":
+        mockup.status = "rejected"
+    elif status == "changes_requested":
+        mockup.status = "changes_requested"
+
+    await db.commit()
+
+    # Reload
+    result = await db.execute(
+        select(Mockup)
+        .options(
+            selectinload(Mockup.variants),
+            selectinload(Mockup.approvals),
+            selectinload(Mockup.company)
+        )
+        .where(Mockup.mockup_id == mockup_id)
+    )
+    mockup = result.scalar_one_or_none()
+
+    # Return status card partial
+    return templates.TemplateResponse("mockups/_approval_status.html", {
+        "request": request,
+        "mockup": mockup,
+    })
+
+
+@router.get("/mockups/{mockup_id}/request-changes", response_class=HTMLResponse)
+async def mockup_request_changes_form(
+    mockup_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Get request changes modal."""
+    return templates.TemplateResponse("mockups/_request_changes_modal.html", {
+        "request": request,
+        "mockup_id": mockup_id,
+    })
+
+
+@router.get("/mockups/{mockup_id}/email-preview", response_class=HTMLResponse)
+async def mockup_email_preview(
+    mockup_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Email preview with template selection."""
+    from sqlalchemy.orm import selectinload
+    result = await db.execute(
+        select(Mockup)
+        .options(
+            selectinload(Mockup.company)
+        )
+        .where(Mockup.mockup_id == mockup_id)
+    )
+    mockup = result.scalar_one_or_none()
+
+    if not mockup:
+        return HTMLResponse("Mockup not found", status_code=404)
+
+    # Get form params
+    template_name = request.query_params.get("template_name", "introduction")
+    your_name = request.query_params.get("your_name", current_user.full_name)
+    mockup_url = request.query_params.get("mockup_url")
+
+    # Build public mockup URL
+    base_url = "http://localhost:8000"
+    public_mockup_url = f"{base_url}/m/{mockup.slug}"
+    final_mockup_url = mockup_url or public_mockup_url
+
+    from apps.mockups import generate_email_from_mockup, parse_email_template, generate_email_html
+
+    email_content = generate_email_from_mockup(
+        template_name=template_name,
+        business_name=mockup.company.business_name,
+        city=mockup.company.city,
+        owner_name=mockup.company.owner_name or "there",
+        your_name=your_name,
+        mockup_public_url=final_mockup_url,
+    )
+
+    parsed = parse_email_template(email_content)
+    email_html = generate_email_html(parsed["subject"], parsed["body"], final_mockup_url)
+
+    return templates.TemplateResponse("mockups/email_preview.html", {
+        "request": request,
+        "mockup": mockup,
+        "user": get_user_context(current_user),
+        "selected_template": template_name,
+        "your_name": your_name,
+        "mockup_url": mockup_url,
+        "public_mockup_url": public_mockup_url,
+        "email_html": email_html,
+    })
+
+
+@router.post("/mockups/{mockup_id}/email-preview", response_class=HTMLResponse)
+async def mockup_email_preview_post(
+    mockup_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Handle email preview form submission (HTMX)."""
+    form = await request.form()
+    template_name = form.get("template_name", "introduction")
+    your_name = form.get("your_name", current_user.full_name)
+    mockup_url = form.get("mockup_url")
+
+    from sqlalchemy.orm import selectinload
+    result = await db.execute(
+        select(Mockup)
+        .options(
+            selectinload(Mockup.company)
+        )
+        .where(Mockup.mockup_id == mockup_id)
+    )
+    mockup = result.scalar_one_or_none()
+
+    if not mockup:
+        return HTMLResponse("Mockup not found", status_code=404)
+
+    base_url = "http://localhost:8000"
+    public_mockup_url = f"{base_url}/m/{mockup.slug}"
+    final_mockup_url = mockup_url or public_mockup_url
+
+    from apps.mockups import generate_email_from_mockup, parse_email_template, generate_email_html
+
+    email_content = generate_email_from_mockup(
+        template_name=template_name,
+        business_name=mockup.company.business_name,
+        city=mockup.company.city,
+        owner_name=mockup.company.owner_name or "there",
+        your_name=your_name,
+        mockup_public_url=final_mockup_url,
+    )
+
+    parsed = parse_email_template(email_content)
+    email_html = generate_email_html(parsed["subject"], parsed["body"], final_mockup_url)
+
+    return HTMLResponse(email_html)

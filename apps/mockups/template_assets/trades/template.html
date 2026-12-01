@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+
+{% set niche_label = "Trades & Services" %}
+{% set primary_color = "#0ea5e9" %}
+{% set primary_dark = "#0284c7" %}
+{% set secondary_color = "#64748b" %}
+{% set accent_color = "#f59e0b" %}
+{% set services_list = ["Emergency Repairs", "Installation & Setup", "Maintenance Plans", "Free Estimates", "24/7 Availability", "Licensed & Insured"] %}
+
+{% block sections %}
+<!-- Services Section -->
+<section id="services" class="section section-alt">
+    <div class="container">
+        <h2>Our Services</h2>
+        <p style="color: var(--text-muted); max-width: 600px; margin-bottom: 2.5rem;">
+            {% if services_data %}
+            Servizi professionali su misura per le sue esigenze.
+            {% else %}
+            From emergency repairs to planned installations, we handle it all with professionalism and care.
+            {% endif %}
+        </p>
+        <div class="grid grid-3">
+            {% if services_data and services_data|length > 0 %}
+                {% for service in services_data %}
+                <div class="card">
+                    <div class="service-item">
+                        <div class="service-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 style="font-size: 1.125rem; margin-bottom: 0.5rem;">{{ service.title or service }}</h3>
+                            <p style="color: var(--text-muted); font-size: 0.875rem;">{{ service.description or "Servizio professionale" }}</p>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% else %}
+                {% for service in services_list %}
+                <div class="card">
+                    <div class="service-item">
+                        <div class="service-icon">
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                {% if loop.index == 1 %}
+                                <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71"></path>
+                                <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"></path>
+                                {% elif loop.index == 2 %}
+                                <path d="M12 2L2 7l10 5 10-5-10-5z"></path>
+                                <path d="M2 17l10 5 10-5"></path>
+                                <path d="M2 12l10 5 10-5"></path>
+                                {% elif loop.index == 3 %}
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <path d="M12 6v6l4 2"></path>
+                                {% elif loop.index == 4 %}
+                                <path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.77-3.77a6 6 0 0 1-7.94 7.94l-6.91 6.91a2.12 2.12 0 0 1-3-3l6.91-6.91a6 6 0 0 1 7.94-7.94l-3.76 3.76z"></path>
+                                {% elif loop.index == 5 %}
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                                {% else %}
+                                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+                                <polyline points="22 4 12 14.01 9 11.01"></polyline>
+                                {% endif %}
+                            </svg>
+                        </div>
+                        <div>
+                            <h3 style="font-size: 1.125rem; margin-bottom: 0.5rem;">{{ service }}</h3>
+                            <p style="color: var(--text-muted); font-size: 0.875rem;">Professional {{ service.lower() }} for your needs</p>
+                        </div>
+                    </div>
+                </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- About/Trust Section -->
+<section id="about" class="section">
+    <div class="container">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center;">
+            <div>
+                <h2>Why Choose {{ business_name }}?</h2>
+                <p style="color: var(--text-muted); margin-bottom: 1.5rem;">
+                    With over a decade of experience serving {{ city }} and surrounding areas, we've built our reputation on quality workmanship, transparent pricing, and exceptional customer service.
+                </p>
+                <ul style="list-style: none;">
+                    <li style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        Fully licensed and insured
+                    </li>
+                    <li style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        24/7 emergency service available
+                    </li>
+                    <li style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        Upfront pricing - no surprises
+                    </li>
+                    <li style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        100% satisfaction guarantee
+                    </li>
+                </ul>
+            </div>
+            <div class="card" style="background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white;">
+                <h3 style="color: white; margin-bottom: 1.5rem;">Get Your Free Estimate</h3>
+                <p style="opacity: 0.9; margin-bottom: 1.5rem;">No obligation, just honest advice and transparent pricing.</p>
+                {% if phone_e164 %}
+                <a href="tel:{{ phone_e164 }}" class="btn btn-primary" style="background: white; color: var(--primary); width: 100%;">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                    Call Now: {{ phone_e164 }}
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Testimonials Section -->
+<section id="testimonials" class="section section-alt">
+    <div class="container">
+        <h2>Cosa Dicono i Nostri Clienti</h2>
+        <div class="grid grid-3">
+            {% if testimonials_data and testimonials_data|length > 0 %}
+                {% for testimonial in testimonials_data %}
+                <div class="card testimonial">
+                    <p style="font-style: italic; margin-bottom: 1rem;">{{ testimonial.text }}</p>
+                    <cite>{{ testimonial.author }}, {{ testimonial.location }}</cite>
+                </div>
+                {% endfor %}
+            {% else %}
+                {% set testimonials = [
+                    {"text": "Excellent service! They arrived within an hour for our emergency and fixed the issue professionally.", "author": "Marco B.", "location": "Milano"},
+                    {"text": "Honest pricing, quality work, and they cleaned up perfectly. Highly recommend for any plumbing needs.", "author": "Giulia R.", "location": "Roma"},
+                    {"text": "Best experience I've had with a trades company. Transparent, skilled, and genuinely care about customers.", "author": "Antonio L.", "location": "Napoli"}
+                ] %}
+                {% for testimonial in testimonials %}
+                <div class="card testimonial">
+                    <p style="font-style: italic; margin-bottom: 1rem;">{{ testimonial.text }}</p>
+                    <cite>{{ testimonial.author }}, {{ testimonial.location }}</cite>
+                </div>
+                {% endfor %}
+            {% endif %}
+        </div>
+    </div>
+</section>
+
+<!-- Contact Section -->
+<section id="contact" class="section">
+    <div class="container">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: start;">
+            <div>
+                <h2>Get In Touch</h2>
+                <p style="color: var(--text-muted); margin-bottom: 2rem;">Ready to start your project? We'd love to hear from you.</p>
+                <div style="margin-bottom: 1.5rem;">
+                    {% if phone_e164 %}
+                    <p style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                        <a href="tel:{{ phone_e164 }}" style="font-size: 1.125rem;">{{ phone_e164 }}</a>
+                    </p>
+                    {% endif %}
+                    {% if email %}
+                    <p style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                        <a href="mailto:{{ email }}">{{ email }}</a>
+                    </p>
+                    {% endif %}
+                    {% if address %}
+                    <p style="display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 0.75rem;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                        {{ address }}, {{ city }}, {{ province or region }}
+                    </p>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="card contact-form">
+                <h3 style="margin-bottom: 1.5rem;">Send us a Message</h3>
+                <form action="#" method="POST">
+                    <div class="form-group">
+                        <label class="form-label" for="name">Your Name</label>
+                        <input type="text" id="name" name="name" class="form-input" placeholder="Mario Rossi" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="email">Email Address</label>
+                        <input type="email" id="email" name="email" class="form-input" placeholder="mario@email.it" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="phone">Phone (optional)</label>
+                        <input type="tel" id="phone" name="phone" class="form-input" placeholder="+39 3XX XXXXXXX">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="service">Service Needed</label>
+                        <select id="service" name="service" class="form-input" required>
+                            <option value="">Select a service</option>
+                            {% for service in services_list %}
+                            <option value="{{ service }}">{{ service }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="message">Message</label>
+                        <textarea id="message" name="message" class="form-input" placeholder="Describe your project or issue..." required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Send Message</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}

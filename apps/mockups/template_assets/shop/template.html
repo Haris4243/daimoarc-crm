@@ -1,0 +1,171 @@
+{% extends "base.html" %}
+
+{% set niche_label = "Retail & Shop" %}
+{% set primary_color = "#8b5cf6" %}
+{% set primary_dark = "#7c3aed" %}
+{% set secondary_color = "#64748b" %}
+{% set accent_color = "#10b981" %}
+{% set services_list = ["New Arrivals", "Best Sellers", "Gift Cards", "Local Products", "Online Orders", "Loyalty Program"] %}
+
+{% block sections %}
+<!-- Featured Products Section -->
+<section id="products" class="section section-alt">
+    <div class="container">
+        <h2>Featured Products</h2>
+        <p style="color: var(--text-muted); max-width: 600px; margin-bottom: 2.5rem;">
+            Curated selection of quality products. New arrivals every week.
+        </p>
+        <div class="grid grid-3">
+            {% set products = [
+                {"name": "Premium Collection", "desc": "Our handpicked favorites", "price": "€49-199"},
+                {"name": "Seasonal Specials", "desc": "Limited edition items", "price": "€29-89"},
+                {"name": "Gift Sets", "desc": "Perfect for any occasion", "price": "€35-129"},
+                {"name": "Local Artisans", "desc": "Supporting local makers", "price": "€19-79"},
+                {"name": "Eco-Friendly", "desc": "Sustainable choices", "price": "€15-69"},
+                {"name": "Best Sellers", "desc": "Customer favorites", "price": "€25-149"}
+            ] %}
+            {% for product in products %}
+            <div class="card" style="text-align: center; padding: 2rem;">
+                <div style="width: 80px; height: 80px; border-radius: 50%; background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); margin: 0 auto 1rem; display: flex; align-items: center; justify-content: center; color: white; font-size: 2rem;">
+                    {% if loop.index == 1 %}✨{% elif loop.index == 2 %}🌟{% elif loop.index == 3 %}🎁{% elif loop.index == 4 %}🏺{% elif loop.index == 5 %}🌿{% else %}⭐{% endif %}
+                </div>
+                <h3 style="font-size: 1.125rem; margin-bottom: 0.5rem;">{{ product.name }}</h3>
+                <p style="color: var(--text-muted); font-size: 0.875rem; margin-bottom: 1rem;">{{ product.desc }}</p>
+                <span style="font-weight: 700; color: var(--primary);">{{ product.price }}</span>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- About Section -->
+<section id="about" class="section">
+    <div class="container">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: center;">
+            <div>
+                <h2>Your Neighborhood Shop in {{ city }}</h2>
+                <p style="color: var(--text-muted); margin-bottom: 1.5rem;">
+                    {{ business_name }} has been serving the {{ city }} community with carefully selected products and personal service. We believe in quality over quantity and building lasting relationships with our customers.
+                </p>
+                <ul style="list-style: none;">
+                    <li style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        Curated quality products
+                    </li>
+                    <li style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        Free gift wrapping
+                    </li>
+                    <li style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        Loyalty rewards program
+                    </li>
+                    <li style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 1rem;">
+                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path><polyline points="22 4 12 14.01 9 11.01"></polyline></svg>
+                        Local delivery available
+                    </li>
+                </ul>
+            </div>
+            <div class="card" style="background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%); color: white; text-align: center; padding: 3rem;">
+                <h3 style="color: white; margin-bottom: 1rem;">Visit Us Today</h3>
+                <p style="opacity: 0.9; margin-bottom: 1.5rem;">Discover something special at {{ business_name }}.</p>
+                {% if phone_e164 %}
+                <a href="tel:{{ phone_e164 }}" class="btn btn-primary" style="background: white; color: var(--primary);">
+                    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                    Call: {{ phone_e164 }}
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Testimonials Section -->
+<section id="testimonials" class="section section-alt">
+    <div class="container">
+        <h2>Customer Favorites</h2>
+        <div class="grid grid-3">
+            {% set testimonials = [
+                {"text": "Always find something unique here. The owner has amazing taste and the gift wrapping is beautiful!", "author": "Francesca T.", "location": "Milano"},
+                {"text": "My go-to shop for gifts. Personal service, great selection, and they remember what I like.", "author": "Luca M.", "location": "Torino"},
+                {"text": "Love supporting local artisans through this shop. Quality products with a story behind each one.", "author": "Sara P.", "location": "Bologna"}
+            ] %}
+            {% for testimonial in testimonials %}
+            <div class="card testimonial">
+                <p style="font-style: italic; margin-bottom: 1rem;">{{ testimonial.text }}</p>
+                <cite>{{ testimonial.author }}, {{ testimonial.location }}</cite>
+            </div>
+            {% endfor %}
+        </div>
+    </div>
+</section>
+
+<!-- Contact/Visit Section -->
+<section id="contact" class="section">
+    <div class="container">
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 3rem; align-items: start;">
+            <div>
+                <h2>Visit Our Shop</h2>
+                <p style="color: var(--text-muted); margin-bottom: 2rem;">We'd love to help you find the perfect item.</p>
+                <div style="margin-bottom: 1.5rem;">
+                    {% if phone_e164 %}
+                    <p style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72 12.84 12.84 0 0 0 .7 2.81 2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45 12.84 12.84 0 0 0 2.81.7A2 2 0 0 1 22 16.92z"></path></svg>
+                        <a href="tel:{{ phone_e164 }}" style="font-size: 1.125rem;">{{ phone_e164 }}</a>
+                    </p>
+                    {% endif %}
+                    {% if email %}
+                    <p style="display: flex; align-items: center; gap: 0.75rem; margin-bottom: 0.75rem;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M4 4h16c1.1 0 2 .9 2 2v12c0 1.1-.9 2-2 2H4c-1.1 0-2-.9-2-2V6c0-1.1.9-2 2-2z"></path><polyline points="22,6 12,13 2,6"></polyline></svg>
+                        <a href="mailto:{{ email }}">{{ email }}</a>
+                    </p>
+                    {% endif %}
+                    {% if address %}
+                    <p style="display: flex; align-items: flex-start; gap: 0.75rem; margin-bottom: 0.75rem;">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"></path><circle cx="12" cy="10" r="3"></circle></svg>
+                        {{ address }}, {{ city }}, {{ province or region }}
+                    </p>
+                    {% endif %}
+                    <p style="display: flex; align-items: center; gap: 0.75rem; margin-top: 1.5rem; color: var(--text-muted);">
+                        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--primary)" stroke-width="2"><circle cx="12" cy="12" r="10"></circle><polyline points="12 6 12 12 16 14"></polyline></svg>
+                        Mon-Sat: 9:30 - 19:30 | Sun: 10:00 - 13:00
+                    </p>
+                </div>
+            </div>
+            <div class="card contact-form">
+                <h3 style="margin-bottom: 1.5rem;">Contact Us</h3>
+                <form action="#" method="POST">
+                    <div class="form-group">
+                        <label class="form-label" for="name">Your Name</label>
+                        <input type="text" id="name" name="name" class="form-input" placeholder="Anna Bianchi" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="email">Email</label>
+                        <input type="email" id="email" name="email" class="form-input" placeholder="anna@email.it" required>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="phone">Phone (optional)</label>
+                        <input type="tel" id="phone" name="phone" class="form-input" placeholder="+39 3XX XXXXXXX">
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="inquiry">Inquiry Type</label>
+                        <select id="inquiry" name="inquiry" class="form-input" required>
+                            <option value="">How can we help?</option>
+                            <option value="product">Product inquiry</option>
+                            <option value="order">Order status</option>
+                            <option value="gift">Gift registry</option>
+                            <option value="wholesale">Wholesale inquiry</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                    <div class="form-group">
+                        <label class="form-label" for="message">Message</label>
+                        <textarea id="message" name="message" class="form-input" placeholder="How can we help you today?" required></textarea>
+                    </div>
+                    <button type="submit" class="btn btn-primary" style="width: 100%;">Send Message</button>
+                </form>
+            </div>
+        </div>
+    </div>
+</section>
+{% endblock %}
