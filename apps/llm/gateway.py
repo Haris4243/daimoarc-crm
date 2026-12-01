@@ -133,9 +133,9 @@ class LLMGateway:
             return [p.strip() for p in order.split(",") if p.strip()]
 
         env_order = [
-            os.getenv("LLM_PRIMARY", "").strip,
-            os.getenv("LLM_FALLBACK", "").strip,
-            os.getenv("LLM_LAST_RESORT", "").strip
+            os.getenv("LLM_PRIMARY", "").strip(),
+            os.getenv("LLM_FALLBACK", "").strip(),
+            os.getenv("LLM_LAST_RESORT", "").strip()
         ]
         return [p for p in env_order if p]
 
@@ -466,8 +466,8 @@ async def generate_mockup_copy(
         gateway.add_provider(ProviderConfig(
             name="groq",
             api_key=os.getenv("GROQ_API_KEY"),
-            base_url="https://api.groq.com/openai",
-            model=os.getenv("GROQ_MODEL", "llama3-8b-8192-fast-live")
+            base_url="https://api.groq.com/openai/v1",
+            model=os.getenv("GROQ_MODEL", "llama-3.1-8b-instant")
         ))
 
     if os.getenv("OPENROUTER_API_KEY"):
@@ -475,7 +475,7 @@ async def generate_mockup_copy(
             name="openrouter",
             api_key=os.getenv("OPENROUTER_API_KEY"),
             base_url="https://openrouter.ai/api/v1",
-            model="openrouter/gpt-4o-mini"  # Default fallback
+            model="gpt-4o-mini"  # Default fallback
         ))
 
     try:

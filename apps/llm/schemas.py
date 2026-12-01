@@ -67,6 +67,10 @@ class LLMSchemaValidator:
     @staticmethod
     def repair_json(text: str) -> str:
         """Attempt to repair common JSON formatting issues."""
+        # Remove markdown code blocks
+        text = re.sub(r'^```(?:json)?\s*', '', text.strip())
+        text = re.sub(r'\s*```$', '', text.strip())
+
         # Remove trailing commas
         text = re.sub(r',\s*}', '}', text)
         text = re.sub(r',\s*]', ']', text)
