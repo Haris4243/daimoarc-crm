@@ -1,0 +1,449 @@
+"""Projects router for DaimoArc CRM - Projects, Milestones, Deliveries."""
+from datetime import datetime, timedelta
+from typing import Optional, List
+from uuid import uuid4
+
+from fastapi import APIRouter, Request, Depends, Form, Query, HTTPException
+from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.templating import Jinja2Templates
+from sqlalchemy import select, func, and_, or_
+from sqlalchemy.orm import selectinload, joinedload
+
+from apps.dashboard.auth import get_current_user, require_auth
+from apps.api.database import get_db
+from apps.api.models.crm import Project, Milestone, ProjectStatus, Deal
+from apps.api.models import Company
+from apps.api.models.enums import PaymentStatus
+
+router = APIRouter(prefix="/projects", tags=["projects"])
+templates = Jinja2Templates(directory="apps/dashboard/templates")
+
+
+@router.get("", response_class=HTMLResponse)
+async def projects_list(
+    request: Request,
+    status: Optional[str] = Query(None),
+    page: int = Query(1, ge=1),
+    per_page: int = Query(20, ge=1, le=100),
+    db=Depends(get_db),
+    user=Depends(get_current_user),
+):
+    """List all projects with optional status filter."""
+    stmt = select(Project).options(
+        joinedload(Project.company),
+        joinedload(Project.deal),
+    )
+
+    if status:
+        try:
+            status_enum = ProjectStatus(status)
+            stmt = stmt.where(Project.status == status_enum)
+        except ValueError:
+            pass
+
+    # Order by most recent first
+    stmt = stmt.order_by(Project.created_at.desc())
+
+    # Pagination
+    offset = (page - 1) * per_page
+    stmt = stmt.offset(offset).limit(per_page)
+
+    result = await db.execute(stmt)
+    projects = result.scalars().unique().all()
+
+    # Get total count for pagination
+    count_stmt = select(func.count(Project.project_id))
+    if status:
+        try:
+            status_enum = ProjectStatus(status)
+            count_stmt = count_stmt.where(Project.status == status_enum)
+        except ValueError:
+            pass
+    total = (await db.execute(count_stmt)).scalar()
+
+    total_pages = (total + per_page - 1) // per_page
+
+    return templates.TemplateResponse(
+        "projects/list.html",
+        {
+            "request": request,
+            "user": user,
+            "projects": projects,
+            "status_filter": status,
+            "statuses": list(ProjectStatus),
+            "page": page,
+            "total_pages": total_pages,
+            "total": total,
+            "per_page": per_page,
+        },
+    )
+
+
+@router.get("/{project_id}", response_class=HTMLResponse)
+async def project_detail(
+    request: Request,
+    project_id: str,
+    db=Depends(get_db),
+    user=Depends(get_current_user),
+):
+    """Project detail with milestones, payments, retainers."""
+    stmt = select(Project).options(
+        joinedload(Project.company),
+        joinedload(Project.deal),
+        selectinload(Project.milestones),
+        selectinload(Project.payments),
+    ).where(Project.project_id == project_id)
+
+    result = await db.execute(stmt)
+    project = result.scalars().unique().first()
+
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    # Calculate progress
+    total_milestones = len(project.milestones)
+    completed_milestones = sum(1 for m in project.milestones if m.done_at)
+    progress_pct = int((completed_milestones / total_milestones * 100)) if total_milestones > 0 else 0
+
+    # Calculate payment totals
+    total_payments = sum(p.amount_eur for p in project.payments)
+    paid_payments = sum(p.amount_eur for p in project.payments if p.status == PaymentStatus.PAID)
+    pending_payments = sum(p.amount_eur for p in project.payments if p.status == PaymentStatus.PENDING)
+    overdue_payments = sum(p.amount_eur for p in project.payments if p.status == PaymentStatus.OVERDUE)
+
+    return templates.TemplateResponse(
+        "projects/detail.html",
+        {
+            "request": request,
+            "user": user,
+            "project": project,
+            "statuses": list(ProjectStatus),
+            "total_milestones": total_milestones,
+            "completed_milestones": completed_milestones,
+            "progress_pct": progress_pct,
+            "total_payments": total_payments,
+            "paid_payments": paid_payments,
+            "pending_payments": pending_payments,
+            "overdue_payments": overdue_payments,
+        },
+    )
+
+
+@router.get("/create", response_class=HTMLResponse)
+async def create_project_form(
+    request: Request,
+    deal_id: Optional[str] = Query(None),
+    db=Depends(get_db),
+    user=Depends(get_current_user),
+):
+    """Show create project form, optionally pre-filled from a won deal."""
+    deal = None
+    company = None
+
+    if deal_id:
+        stmt = select(Deal).options(
+            joinedload(Deal.company),
+            joinedload(Deal.contact),
+        ).where(Deal.deal_id == deal_id)
+        result = await db.execute(stmt)
+        deal = result.scalars().unique().first()
+        if deal:
+            company = deal.company
+    else:
+        # Get all companies for dropdown
+        stmt = select(Company).where(Company.is_deleted == False).order_by(Company.business_name)
+        result = await db.execute(stmt)
+        companies = result.scalars().all()
+
+    return templates.TemplateResponse(
+        "projects/create.html",
+        {
+            "request": request,
+            "user": user,
+            "deal": deal,
+            "company": company,
+            "statuses": list(ProjectStatus),
+        },
+    )
+
+
+@router.post("/create", response_class=HTMLResponse)
+async def create_project(
+    request: Request,
+    deal_id: Optional[str] = Form(None),
+    company_id: Optional[str] = Form(None),
+    name: str = Form(...),
+    status: str = Form(ProjectStatus.ONBOARDING.value),
+    start_date: Optional[str] = Form(None),
+    due_date: Optional[str] = Form(None),
+    domain_name: Optional[str] = Form(None),
+    hosting_notes: Optional[str] = Form(None),
+    credentials_ref: Optional[str] = Form(None),
+    db=Depends(get_db),
+    user=Depends(get_current_user),
+):
+    """Create a new project."""
+    # Validate required fields
+    if not deal_id and not company_id:
+        return templates.TemplateResponse(
+            "projects/create.html",
+            {
+                "request": request,
+                "user": user,
+                "error": "Either deal_id or company_id is required",
+                "statuses": list(ProjectStatus),
+            },
+            status_code=400,
+        )
+
+    # If deal_id provided, get company from deal
+    if deal_id:
+        stmt = select(Deal).where(Deal.deal_id == deal_id)
+        result = await db.execute(stmt)
+        deal = result.scalars().first()
+        if not deal:
+            return templates.TemplateResponse(
+                "projects/create.html",
+                {
+                    "request": request,
+                    "user": user,
+                    "error": "Deal not found",
+                    "statuses": list(ProjectStatus),
+                },
+                status_code=400,
+            )
+        company_id = deal.company_id
+
+        # Check if project already exists for this deal
+        stmt = select(Project).where(Project.deal_id == deal_id)
+        result = await db.execute(stmt)
+        existing = result.scalars().first()
+        if existing:
+            return templates.TemplateResponse(
+                "projects/create.html",
+                {
+                    "request": request,
+                    "user": user,
+                    "error": "Project already exists for this deal",
+                    "statuses": list(ProjectStatus),
+                },
+                status_code=400,
+            )
+
+    # Parse dates
+    parsed_start = datetime.fromisoformat(start_date) if start_date else None
+    parsed_due = datetime.fromisoformat(due_date) if due_date else None
+
+    # Create project
+    project = Project(
+        project_id=str(uuid4()),
+        deal_id=deal_id,
+        company_id=company_id,
+        name=name,
+        status=ProjectStatus(status),
+        start_date=parsed_start,
+        due_date=parsed_due,
+        domain_name=domain_name,
+        hosting_notes=hosting_notes,
+        credentials_ref=credentials_ref,
+    )
+
+    db.add(project)
+
+    # If created from deal, update deal closed_at
+    if deal_id:
+        deal.closed_at = datetime.utcnow()
+
+    await db.commit()
+    await db.refresh(project)
+
+    # Redirect to project detail
+    return RedirectResponse(url=f"/projects/{project.project_id}", status_code=303)
+
+
+@router.post("/{project_id}/update-status", response_class=HTMLResponse)
+async def update_project_status(
+    request: Request,
+    project_id: str,
+    status: str = Form(...),
+    db=Depends(get_db),
+    user=Depends(get_current_user),
+):
+    """Update project status (HTMX)."""
+    stmt = select(Project).where(Project.project_id == project_id)
+    result = await db.execute(stmt)
+    project = result.scalars().first()
+
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    try:
+        new_status = ProjectStatus(status)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid status")
+
+    old_status = project.status
+    project.status = new_status
+
+    # If moving to LIVE, set delivered_at
+    if new_status == ProjectStatus.LIVE and old_status != ProjectStatus.LIVE:
+        project.delivered_at = datetime.utcnow()
+
+    await db.commit()
+    await db.refresh(project)
+
+    # Return updated status badge
+    return templates.TemplateResponse(
+        "projects/_status_badge.html",
+        {"request": request, "project": project},
+    )
+
+
+@router.get("/{project_id}/milestones", response_class=HTMLResponse)
+async def project_milestones(
+    request: Request,
+    project_id: str,
+    db=Depends(get_db),
+    user=Depends(get_current_user),
+):
+    """Get milestones partial for HTMX."""
+    stmt = select(Milestone).where(Milestone.project_id == project_id).order_by(Milestone.due_date)
+    result = await db.execute(stmt)
+    milestones = result.scalars().all()
+
+    return templates.TemplateResponse(
+        "projects/_milestones.html",
+        {"request": request, "milestones": milestones, "project_id": project_id},
+    )
+
+
+@router.post("/{project_id}/milestones", response_class=HTMLResponse)
+async def create_milestone(
+    request: Request,
+    project_id: str,
+    milestone: str = Form(...),
+    due_date: Optional[str] = Form(None),
+    deliverable_link: Optional[str] = Form(None),
+    notes: Optional[str] = Form(None),
+    db=Depends(get_db),
+    user=Depends(get_current_user),
+):
+    """Create a new milestone."""
+    stmt = select(Project).where(Project.project_id == project_id)
+    result = await db.execute(stmt)
+    project = result.scalars().first()
+
+    if not project:
+        raise HTTPException(status_code=404, detail="Project not found")
+
+    parsed_due = datetime.fromisoformat(due_date) if due_date else None
+
+    new_milestone = Milestone(
+        milestone_id=str(uuid4()),
+        project_id=project_id,
+        milestone=milestone,
+        due_date=parsed_due,
+        deliverable_link=deliverable_link,
+        notes=notes,
+    )
+
+    db.add(new_milestone)
+    await db.commit()
+    await db.refresh(new_milestone)
+
+    # Return updated milestones list
+    stmt = select(Milestone).where(Milestone.project_id == project_id).order_by(Milestone.due_date)
+    result = await db.execute(stmt)
+    milestones = result.scalars().all()
+
+    return templates.TemplateResponse(
+        "projects/_milestones.html",
+        {"request": request, "milestones": milestones, "project_id": project_id},
+    )
+
+
+@router.post("/milestones/{milestone_id}/complete", response_class=HTMLResponse)
+async def complete_milestone(
+    request: Request,
+    milestone_id: str,
+    deliverable_link: Optional[str] = Form(None),
+    db=Depends(get_db),
+    user=Depends(get_current_user),
+):
+    """Mark milestone as complete."""
+    stmt = select(Milestone).where(Milestone.milestone_id == milestone_id)
+    result = await db.execute(stmt)
+    milestone = result.scalars().first()
+
+    if not milestone:
+        raise HTTPException(status_code=404, detail="Milestone not found")
+
+    milestone.done_at = datetime.utcnow()
+    if deliverable_link:
+        milestone.deliverable_link = deliverable_link
+
+    await db.commit()
+    await db.refresh(milestone)
+
+    # Return updated milestone
+    return templates.TemplateResponse(
+        "projects/_milestone_item.html",
+        {"request": request, "milestone": milestone},
+    )
+
+
+@router.post("/milestones/{milestone_id}/reopen", response_class=HTMLResponse)
+async def reopen_milestone(
+    request: Request,
+    milestone_id: str,
+    db=Depends(get_db),
+    user=Depends(get_current_user),
+):
+    """Reopen a completed milestone."""
+    stmt = select(Milestone).where(Milestone.milestone_id == milestone_id)
+    result = await db.execute(stmt)
+    milestone = result.scalars().first()
+
+    if not milestone:
+        raise HTTPException(status_code=404, detail="Milestone not found")
+
+    milestone.done_at = None
+    await db.commit()
+    await db.refresh(milestone)
+
+    return templates.TemplateResponse(
+        "projects/_milestone_item.html",
+        {"request": request, "milestone": milestone},
+    )
+
+
+@router.post("/milestones/{milestone_id}/delete", response_class=HTMLResponse)
+async def delete_milestone(
+    request: Request,
+    milestone_id: str,
+    db=Depends(get_db),
+    user=Depends(get_current_user),
+):
+    """Delete a milestone."""
+    stmt = select(Milestone).where(Milestone.milestone_id == milestone_id)
+    result = await db.execute(stmt)
+    milestone = result.scalars().first()
+
+    if not milestone:
+        raise HTTPException(status_code=404, detail="Milestone not found")
+
+    project_id = milestone.project_id
+    await db.delete(milestone)
+    await db.commit()
+
+    # Return updated milestones list
+    stmt = select(Milestone).where(Milestone.project_id == project_id).order_by(Milestone.due_date)
+    result = await db.execute(stmt)
+    milestones = result.scalars().all()
+
+    return templates.TemplateResponse(
+        "projects/_milestones.html",
+        {"request": request, "milestones": milestones, "project_id": project_id},
+    )
+
+
