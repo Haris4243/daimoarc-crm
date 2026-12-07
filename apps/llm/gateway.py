@@ -92,7 +92,8 @@ class LLMGateway:
         cache: Optional[LLMResponseCache] = None,
         daily_budget_tokens: int = DEFAULT_MAX_TOKENS_PER_DAY,
         max_tokens_per_call: int = DEFAULT_MAX_TOKENS_PER_CALL,
-        allow_insecure: bool = False
+        allow_insecure: bool = False,
+        auto_configure: bool = True
     ):
         self.providers: Dict[str, ProviderConfig] = {}
         self.rate_limiters: Dict[str, RateLimiter] = {}
@@ -107,6 +108,39 @@ class LLMGateway:
         # Add providers if provided
         for provider in providers or []:
             self.add_provider(provider)
+
+        # Auto-configure providers from environment variables
+        if auto_configure:
+            self._auto_configure_providers()
+
+    def _auto_configure_providers(self):
+        """Auto-configure providers from environment variables."""
+        # Gemini - use working model as default (gemini-3.5-flash works, gemini-2.0-flash 404s)
+        if os.getenv("GEMINI_API_KEY"):
+            self.add_provider(ProviderConfig(
+                name="gemini",
+                api_key=os.getenv("GEMINI_API_KEY"),
+                base_url="https://generativelanguage.googleapis.com/v1beta/models",
+                model=os.getenv("GEMINI_MODEL", "gemini-3.5-flash")
+            ))
+
+        # Groq - use working model as default (llama3-8b-8192-fast-live decommissioned, openai/gpt-oss-20b works)
+        if os.getenv("GROQ_API_KEY"):
+            self.add_provider(ProviderConfig(
+                name="groq",
+                api_key=os.getenv("GROQ_API_KEY"),
+                base_url="https://api.groq.com/openai/v1",
+                model=os.getenv("GROQ_MODEL", "openai/gpt-oss-20b")
+            ))
+
+        # OpenRouter
+        if os.getenv("OPENROUTER_API_KEY"):
+            self.add_provider(ProviderConfig(
+                name="openrouter",
+                api_key=os.getenv("OPENROUTER_API_KEY"),
+                base_url="https://openrouter.ai/api/v1",
+                model=os.getenv("OPENROUTER_MODEL", "gpt-4o-mini")
+            ))
 
     def add_provider(self, provider: ProviderConfig):
         """Add or update a provider configuration."""
@@ -140,24 +174,43 @@ class LLMGateway:
         return [p for p in env_order if p]
 
     async def _call_gemini(self, request: LLMRequest) -> LLMResponse:
-        """Call Gemini API."""
-        import google.generativeai as genai
+        """Call Gemini API via REST."""
+        import httpx
 
         provider = self.providers.get("gemini")
         if not provider:
             raise ValueError("Gemini provider not configured")
 
-        genai.configure(api_key=provider.api_key)
+        url = f"{provider.base_url}/{provider.model}:generateContent?key={provider.api_key}"
+        payload = {
+            "contents": [{"parts": [{"text": request.prompt}]}],
+            "generationConfig": {
+                "temperature": request.temperature,
+                "maxOutputTokens": request.max_tokens or self.max_tokens_per_call
+            }
+        }
 
-        model = genai.GenerativeModel(provider.model)
-        response = await model.generate_content_async(request.prompt)
+        async with httpx.AsyncClient(timeout=60.0) as client:
+            response = await client.post(url, json=payload)
+            response.raise_for_status()
+            data = response.json()
 
-        return LLMResponse(
-            content=response.text,
-            provider="gemini",
-            model=provider.model,
-            tokens_used=len(response.text.split())  # Approximate
-        )
+        candidates = data.get("candidates", [])
+        if candidates:
+            content = candidates[0].get("content", {})
+            parts = content.get("parts", [])
+            text = "".join(p.get("text", "") for p in parts)
+            usage = data.get("usageMetadata", {})
+            tokens = usage.get("totalTokenCount", len(text.split()))
+
+            return LLMResponse(
+                content=text,
+                provider="gemini",
+                model=provider.model,
+                tokens_used=tokens
+            )
+
+        raise ValueError("Invalid Gemini response: no candidates")
 
     async def _call_groq(self, request: LLMRequest) -> LLMResponse:
         """Call Groq API."""
@@ -190,6 +243,9 @@ class LLMGateway:
         if choices:
             message = choices[0].get("message", {})
             content = message.get("content", "")
+            # Some models (e.g., reasoning models) put content in reasoning field
+            if not content and message.get("reasoning"):
+                content = message.get("reasoning", "")
             usage = data.get("usage", {})
             tokens = usage.get("total_tokens", len(content.split()))
 
@@ -451,32 +507,7 @@ async def generate_mockup_copy(
         niche=niche
     )
 
-    gateway = LLMGateway()
-
-    # Configure providers from environment
-    if os.getenv("GEMINI_API_KEY"):
-        gateway.add_provider(ProviderConfig(
-            name="gemini",
-            api_key=os.getenv("GEMINI_API_KEY"),
-            base_url="https://generativelanguage.googleapis.com/v1beta/models",
-            model=os.getenv("GEMINI_MODEL", "gemini-2.0-flash")
-        ))
-
-    if os.getenv("GROQ_API_KEY"):
-        gateway.add_provider(ProviderConfig(
-            name="groq",
-            api_key=os.getenv("GROQ_API_KEY"),
-            base_url="https://api.groq.com/openai/v1",
-            model=os.getenv("GROQ_MODEL", "llama-3.1-8b-instant")
-        ))
-
-    if os.getenv("OPENROUTER_API_KEY"):
-        gateway.add_provider(ProviderConfig(
-            name="openrouter",
-            api_key=os.getenv("OPENROUTER_API_KEY"),
-            base_url="https://openrouter.ai/api/v1",
-            model="gpt-4o-mini"  # Default fallback
-        ))
+    gateway = LLMGateway()  # Auto-configures from env vars
 
     try:
         response = await gateway.generate(

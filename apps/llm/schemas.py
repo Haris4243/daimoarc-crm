@@ -39,6 +39,16 @@ class EmailOpenerSchema(BaseModel):
     openers: list[str] = Field(..., min_length=1, max_length=5)
 
 
+class ReplyClassificationSchema(BaseModel):
+    """Schema for reply classification output."""
+    classification: str = Field(..., pattern="^(interested|question|not_interested|out_of_office|unsubscribe|other)$")
+    confidence: int = Field(..., ge=0, le=100)
+    reasoning: str
+    suggested_reply_it: str = Field(default="")
+    suggested_reply_en: str = Field(default="")
+    extracted_info: dict = Field(default_factory=dict)
+
+
 class LLMSchemaValidator:
     """Validates and repairs LLM JSON output."""
 
@@ -59,6 +69,28 @@ class LLMSchemaValidator:
         try:
             parsed = json.loads(data)
             return EmailSubjectSchema(**parsed)
+        except json.JSONDecodeError as e:
+            raise ValueError(f"Invalid JSON: {e}")
+        except Exception as e:
+            raise ValueError(f"Schema validation failed: {e}")
+
+    @staticmethod
+    def validate_email_opener(data: str) -> EmailOpenerSchema:
+        """Validate email opener JSON output."""
+        try:
+            parsed = json.loads(data)
+            return EmailOpenerSchema(**parsed)
+        except json.JSONDecodeError as e:
+            raise ValueError(f"Invalid JSON: {e}")
+        except Exception as e:
+            raise ValueError(f"Schema validation failed: {e}")
+
+    @staticmethod
+    def validate_reply_classification(data: str) -> ReplyClassificationSchema:
+        """Validate reply classification JSON output."""
+        try:
+            parsed = json.loads(data)
+            return ReplyClassificationSchema(**parsed)
         except json.JSONDecodeError as e:
             raise ValueError(f"Invalid JSON: {e}")
         except Exception as e:

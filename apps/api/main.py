@@ -13,6 +13,7 @@ from apps.api.routers.enrichment import router as enrichment_router
 from apps.api.routers.mockups import router as mockups_router
 from apps.api.routers.public import router as public_router
 from apps.api.routers.validation import router as validation_router
+from apps.api.routers.unsubscribe import router as unsubscribe_router
 
 
 @asynccontextmanager
@@ -41,12 +42,14 @@ app.include_router(enrichment_router)
 app.include_router(mockups_router)
 app.include_router(public_router)
 app.include_router(validation_router)
+app.include_router(unsubscribe_router)
 
 
 # Root redirect to dashboard (now at /)
-@app.get("/")
-async def root():
-    return RedirectResponse(url="/")
+# The dashboard_router already handles GET / - remove this to avoid redirect loop
+# @app.get("/")
+# async def root():
+#     return RedirectResponse(url="/")
 
 
 # Health check

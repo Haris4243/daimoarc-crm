@@ -76,6 +76,8 @@ def run_migrations_online() -> None:
             context.run_migrations()
 
 
+# Call the appropriate migration function based on context
+# This must be at module level, not inside a function, for alembic to detect it
 if context.is_offline_mode():
     run_migrations_offline()
 else:

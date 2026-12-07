@@ -11,23 +11,64 @@ from datetime import datetime
 from apps.api.database import get_db
 from apps.api.models import (
     LeadTier, NicheCategory, City, WebsiteType,
-    Company, ScrapeJob, ScrapeJobStatus, CompanyStatus, CompanySize, User,
+    Company, ScrapeJob, ScrapeJobStatus, CompanyStatus, User,
     Mockup, MockupVariant, MockupApproval
 )
 from apps.dashboard.auth import get_current_user, require_auth
 from apps.enrichment import EnrichCompanyService, WebsiteAnalyzer
 from apps.mockups import MockupGenerator
+from apps.dashboard.approval_queue import router as approval_router
+from apps.dashboard.deals import router as deals_router
 
 router = APIRouter()
+router.include_router(approval_router)
+router.include_router(deals_router)
+
+# Import projects router after templates is defined to avoid circular import
+from apps.dashboard.projects import router as projects_router
+router.include_router(projects_router)
+
+# Import payments router
+from apps.dashboard.payments import router as payments_router
+router.include_router(payments_router)
+
+# Import retainers router
+from apps.dashboard.retainers import router as retainers_router
+router.include_router(retainers_router)
+
+# Import tasks router
+from apps.dashboard.tasks import router as tasks_router
+router.include_router(tasks_router)
+
+# Import overview router
+from apps.dashboard.overview import router as overview_router
+router.include_router(overview_router)
+
+# Import health router
+from apps.dashboard.health import router as health_router
+router.include_router(health_router)
+
+# Import settings router
+from apps.dashboard.settings import router as settings_router
+router.include_router(settings_router)
+
+# Import export router
+from apps.dashboard.export import router as export_router
+router.include_router(export_router)
+
 templates = Jinja2Templates(directory="apps/dashboard/templates")
+
+# Import inbox router after templates is defined to avoid circular import
+from apps.dashboard.inbox import router as inbox_router
+router.include_router(inbox_router)
 
 # Add custom filters to Jinja2
 templates.env.filters['slugify'] = lambda x: x.lower().replace(' ', '-').replace('_', '-').replace("'", "").replace(".", "") if x else ''
 
 
-def city_slug(city: City) -> str:
-    """Generate slug from city name."""
-    return city.name.lower().replace(' ', '-').replace("'", "").replace(".", "")
+def city_slug(city_name: str) -> str:
+    """Generate slug from city name string."""
+    return city_name.lower().replace(' ', '-').replace("'", "").replace(".", "")
 
 
 def get_user_context(user: User) -> dict:
@@ -47,9 +88,9 @@ async def dashboard_home(
     current_user: User = Depends(require_auth),
 ):
     # Get stats for header
-    total_leads = await db.scalar(select(func.count(Company.id)))
-    tier_a = await db.scalar(select(func.count(Company.id)).where(Company.tier == LeadTier.TIER_A))
-    tier_b = await db.scalar(select(func.count(Company.id)).where(Company.tier == LeadTier.TIER_B))
+    total_leads = await db.scalar(select(func.count(Company.company_id)))
+    tier_a = await db.scalar(select(func.count(Company.company_id)).where(Company.tier == "A"))
+    tier_b = await db.scalar(select(func.count(Company.company_id)).where(Company.tier == "B"))
 
     stats = {
         "total_leads": total_leads or 0,
@@ -71,9 +112,9 @@ async def leads_index(
     current_user: User = Depends(require_auth),
 ):
     # Get stats for header
-    total_leads = await db.scalar(select(func.count(Company.id)).where(Company.is_deleted == False))
-    tier_a = await db.scalar(select(func.count(Company.id)).where(and_(Company.tier == LeadTier.TIER_A, Company.is_deleted == False)))
-    tier_b = await db.scalar(select(func.count(Company.id)).where(and_(Company.tier == LeadTier.TIER_B, Company.is_deleted == False)))
+    total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
+    tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == LeadTier.TIER_A, Company.is_deleted == False)))
+    tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == LeadTier.TIER_B, Company.is_deleted == False)))
 
     stats = {
         "total_leads": total_leads or 0,
@@ -200,13 +241,15 @@ async def scraping_matrix(
     grand_total = 0
 
     for job in jobs:
-        city_slug_key = city_slug(job.city)
+        city_name = job.city.name if job.city else None
+        city_slug_key = city_slug(city_name) if city_name else str(job.city_id) if job.city_id else "unknown"
         key = (city_slug_key, job.niche.value)
-        status_label = job.status.value.replace('_', ' ').title()
+        status_val = job._status if job._status else "pending"
+        status_label = status_val.replace('_', ' ').title()
 
         matrix[key] = {
             "job_id": str(job.id),
-            "status": job.status.value,
+            "status": status_val,
             "status_label": status_label,
             "leads_count": job.results_count or 0,
             "tier_a": 0,  # Not tracked in model yet
@@ -224,8 +267,8 @@ async def scraping_matrix(
     # Stats
     stats = {
         "total_jobs": len(jobs),
-        "running": sum(1 for j in jobs if j.status == ScrapeJobStatus.RUNNING),
-        "completed_today": sum(1 for j in jobs if j.status == ScrapeJobStatus.DONE and j.finished_at and j.finished_at.date() == datetime.utcnow().date()),
+        "running": sum(1 for j in jobs if j._status == ScrapeJobStatus.RUNNING.value),
+        "completed_today": sum(1 for j in jobs if j._status == ScrapeJobStatus.DONE.value and j.finished_at and j.finished_at.date() == datetime.utcnow().date()),
         "leads_found": grand_total,
     }
 
@@ -242,7 +285,7 @@ async def scraping_matrix(
             "name": city.name,
             "province": city.province,
             "region": city.region,
-            "slug": city_slug(city),
+            "slug": city_slug(city.name),
         })
 
     # Demo user (for base template)
@@ -277,7 +320,7 @@ async def approve_mockup(
     current_user: User = Depends(require_auth),
 ):
     """Approve mockup and queue email for a lead."""
-    result = await db.execute(select(Company).where(Company.id == lead_id, Company.is_deleted == False))
+    result = await db.execute(select(Company).where(Company.company_id == lead_id, Company.is_deleted == False))
     lead = result.scalar_one_or_none()
 
     if not lead:
@@ -298,7 +341,7 @@ async def queue_email(
     current_user: User = Depends(require_auth),
 ):
     """Queue email for sending."""
-    result = await db.execute(select(Company).where(Company.id == lead_id, Company.is_deleted == False))
+    result = await db.execute(select(Company).where(Company.company_id == lead_id, Company.is_deleted == False))
     lead = result.scalar_one_or_none()
 
     if not lead:
@@ -319,7 +362,7 @@ async def reject_lead(
     current_user: User = Depends(require_auth),
 ):
     """Reject a lead (soft delete)."""
-    result = await db.execute(select(Company).where(Company.id == lead_id, Company.is_deleted == False))
+    result = await db.execute(select(Company).where(Company.company_id == lead_id, Company.is_deleted == False))
     lead = result.scalar_one_or_none()
 
     if not lead:
@@ -341,7 +384,7 @@ async def park_lead(
     current_user: User = Depends(require_auth),
 ):
     """Park a lead (temporarily hide)."""
-    result = await db.execute(select(Company).where(Company.id == lead_id, Company.is_deleted == False))
+    result = await db.execute(select(Company).where(Company.company_id == lead_id, Company.is_deleted == False))
     lead = result.scalar_one_or_none()
 
     if not lead:
@@ -360,7 +403,7 @@ async def unpark_lead(
     current_user: User = Depends(require_auth),
 ):
     """Unpark a lead (restore to previous state)."""
-    result = await db.execute(select(Company).where(Company.id == lead_id, Company.is_deleted == False))
+    result = await db.execute(select(Company).where(Company.company_id == lead_id, Company.is_deleted == False))
     lead = result.scalar_one_or_none()
 
     if not lead:
@@ -380,7 +423,7 @@ async def delete_lead(
     current_user: User = Depends(require_auth),
 ):
     """Permanently delete a lead."""
-    result = await db.execute(select(Company).where(Company.id == lead_id))
+    result = await db.execute(select(Company).where(Company.company_id == lead_id))
     lead = result.scalar_one_or_none()
 
     if not lead:
@@ -403,7 +446,7 @@ async def bulk_approve_mockup(
     """Bulk approve mockups."""
     ids = [lid.strip() for lid in lead_ids.split(",") if lid.strip()]
 
-    result = await db.execute(select(Company).where(Company.id.in_(ids), Company.is_deleted == False))
+    result = await db.execute(select(Company).where(Company.company_id.in_(ids), Company.is_deleted == False))
     leads = result.scalars().all()
 
     for lead in leads:
@@ -423,7 +466,7 @@ async def bulk_queue_email(
     """Bulk queue emails."""
     ids = [lid.strip() for lid in lead_ids.split(",") if lid.strip()]
 
-    result = await db.execute(select(Company).where(Company.id.in_(ids), Company.is_deleted == False))
+    result = await db.execute(select(Company).where(Company.company_id.in_(ids), Company.is_deleted == False))
     leads = result.scalars().all()
 
     for lead in leads:
@@ -442,7 +485,7 @@ async def bulk_park(
     """Bulk park leads."""
     ids = [lid.strip() for lid in lead_ids.split(",") if lid.strip()]
 
-    result = await db.execute(select(Company).where(Company.id.in_(ids), Company.is_deleted == False))
+    result = await db.execute(select(Company).where(Company.company_id.in_(ids), Company.is_deleted == False))
     leads = result.scalars().all()
 
     for lead in leads:
@@ -461,7 +504,7 @@ async def bulk_reject(
     """Bulk reject leads."""
     ids = [lid.strip() for lid in lead_ids.split(",") if lid.strip()]
 
-    result = await db.execute(select(Company).where(Company.id.in_(ids), Company.is_deleted == False))
+    result = await db.execute(select(Company).where(Company.company_id.in_(ids), Company.is_deleted == False))
     leads = result.scalars().all()
 
     for lead in leads:
@@ -483,7 +526,7 @@ async def start_scraping_job(
     current_user: User = Depends(require_auth),
 ):
     """Start a scraping job."""
-    result = await db.execute(select(ScrapeJob).where(ScrapeJob.id == job_id, ScrapeJob.is_deleted == False))
+    result = await db.execute(select(ScrapeJob).where(ScrapeJob.job_id == job_id, ScrapeJob.is_deleted == False))
     job = result.scalar_one_or_none()
 
     if not job:
@@ -505,7 +548,7 @@ async def cancel_scraping_job(
     current_user: User = Depends(require_auth),
 ):
     """Cancel a scraping job."""
-    result = await db.execute(select(ScrapeJob).where(ScrapeJob.id == job_id, ScrapeJob.is_deleted == False))
+    result = await db.execute(select(ScrapeJob).where(ScrapeJob.job_id == job_id, ScrapeJob.is_deleted == False))
     job = result.scalar_one_or_none()
 
     if not job:
@@ -537,7 +580,7 @@ async def start_all_pending(
 ):
     """Start all pending scraping jobs."""
     result = await db.execute(
-        select(ScrapeJob).where(ScrapeJob.status == ScrapeJobStatus.PENDING, ScrapeJob.is_deleted == False)
+        select(ScrapeJob).where(ScrapeJob._status == ScrapeJobStatus.PENDING.value, ScrapeJob.is_deleted == False)
     )
     jobs = result.scalars().all()
 
@@ -560,7 +603,7 @@ async def enrich_lead(
     current_user: User = Depends(require_auth),
 ):
     """Enrich a lead by analyzing their website."""
-    result = await db.execute(select(Company).where(Company.id == lead_id, Company.is_deleted == False))
+    result = await db.execute(select(Company).where(Company.company_id == lead_id, Company.is_deleted == False))
     lead = result.scalar_one_or_none()
 
     if not lead:
@@ -585,9 +628,9 @@ async def enrichment_status(
     current_user: User = Depends(require_auth),
 ):
     """Show enrichment status overview."""
-    total = await db.scalar(select(func.count(Company.id)))
-    with_website = await db.scalar(select(func.count(Company.id)).where(Company.website_url != None, Company.is_deleted == False))
-    enriched = await db.scalar(select(func.count(Company.id)).where(Company.status == CompanyStatus.ENRICHED, Company.is_deleted == False))
+    total = await db.scalar(select(func.count(Company.company_id)))
+    with_website = await db.scalar(select(func.count(Company.company_id)).where(Company.website_url != None, Company.is_deleted == False))
+    enriched = await db.scalar(select(func.count(Company.company_id)).where(Company.status == CompanyStatus.ENRICHED, Company.is_deleted == False))
 
     return templates.TemplateResponse("enrichment/status.html", {
         "request": request,
@@ -611,7 +654,7 @@ async def mockups_for_company(
 ):
     """List all mockups for a company."""
     result = await db.execute(
-        select(Company).where(Company.id == company_id, Company.is_deleted == False)
+        select(Company).where(Company.company_id == company_id, Company.is_deleted == False)
     )
     company = result.scalar_one_or_none()
 

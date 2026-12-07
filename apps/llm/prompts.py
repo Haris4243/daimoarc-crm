@@ -90,6 +90,53 @@ Restituisci JSON:
 {{"openers": ["...", "...", "..."]}}
 """,
         "description": "Generate A/B test email openers"
+    },
+    "reply_classification": {
+        "template": """
+Classifica questa risposta a un'email di cold outreach B2B italiano.
+
+CONTESTO:
+- Azienda contattata: {company_name}
+- Città: {city}
+- Niches: {niche}
+- Email originale inviata (oggetto): {original_subject}
+- Step della sequenza: {sequence_step}/3
+
+RISPOSTA RICEVUTA:
+Oggetto: {subject}
+Corpo: {body}
+
+CATEGORIE (scegline UNA):
+1. interested - Vuole saperne di più, chiede prezzo/incontro/demo, segnali d'acquisto
+2. question - Fa domanda specifica sul servizio, non chiaramente interessato
+3. not_interested - Rifiuto esplicito, "già un sito", "non serve", "troppo caro"
+4. out_of_office - Risposta automatica, "fuori sede", "ferie", con data rientro se presente
+5. unsubscribe - Richiesta esplicita cancellazione/rimozione lista
+6. other - Non classificabile, necessita revisione umana
+
+REGOLE:
+- Analizza il TONO e l'INTENTO, non solo parole chiave
+- "Quanto costa?" = interested (non question)
+- "Abbiamo già un sito" = not_interested
+- "Fuori ufficio fino al 15/08" = out_of_office con data
+- "Cancellatemi" = unsubscribe
+
+OUTPUT JSON:
+{{
+    "classification": "interested|question|not_interested|out_of_office|unsubscribe|other",
+    "confidence": 0-100,
+    "reasoning": "Breve spiegazione in inglese",
+    "suggested_reply_it": "Risposta suggerita in italiano (formale, 'Lei'), max 100 parole, CTA soft o chiusura",
+    "suggested_reply_en": "English translation of suggested reply",
+    "extracted_info": {{
+        "return_date": "YYYY-MM-DD or null",
+        "budget_mentioned": true/false,
+        "competitor_mentioned": true/false,
+        "specific_question": "testo domanda or null"
+    }}
+}}
+""",
+        "description": "Classify inbound reply and generate suggested responses"
     }
 }
 

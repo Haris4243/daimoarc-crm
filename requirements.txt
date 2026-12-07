@@ -25,6 +25,14 @@ apscheduler==3.10.4
 
 # Email (SMTP/IMAP)
 email-validator==2.2.0
+aiosmtplib==3.0.1
+dnspython==2.7.0
+
+# Security
+itsdangerous==2.2.0
+
+# Timezone & Holidays
+holidays==0.56
 
 # Validation & Utils
 python-dateutil==2.9.0
