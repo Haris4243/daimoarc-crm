@@ -73,3 +73,5 @@ coverage.xml
 
 # Temp files
 tmp/
+debug*.txt
+temp_seed.py

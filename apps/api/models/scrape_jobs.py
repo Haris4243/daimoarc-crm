@@ -8,6 +8,7 @@ from sqlalchemy import (
     Column,
     DateTime,
     Enum,
+    ForeignKey,
     Integer,
     String,
     Text,
@@ -25,12 +26,12 @@ class ScrapeJob(Base, TimestampMixin):
     __tablename__ = "scrape_jobs"
 
     job_id = Column("job_id", String(36), primary_key=True, default=lambda: str(uuid4()))
-    city = Column(String(100), nullable=False)  # city name, denormalized from cities table
+    city_id = Column("city_id", String(36), ForeignKey("cities.id"), nullable=False)
     niche = Column(Enum(NicheCategory), nullable=False)
-    query_text = Column(String(200), nullable=False)
+    query_text = Column(Text, nullable=False)
 
-    # Status
-    status = Column(Enum(ScrapeJobStatus), default=ScrapeJobStatus.PENDING, nullable=False)
+    # Status - stored as string but exposed as enum
+    _status = Column("status", String(20), nullable=False)
     attempts = Column(Integer, default=0, nullable=False)
 
     # Timing
@@ -48,12 +49,22 @@ class ScrapeJob(Base, TimestampMixin):
     is_deleted = Column(Boolean, default=False)
 
     # Relationships
+    city = relationship("City", lazy="joined", foreign_keys=[city_id])
     companies = relationship("Company", back_populates="scrape_job")
 
     @property
     def id(self) -> str:
         """Primary key accessor (alias for job_id)."""
         return self.job_id
+
+    @property
+    def status(self) -> ScrapeJobStatus:
+        """Status as enum."""
+        return ScrapeJobStatus(self._status) if self._status else None
+
+    @status.setter
+    def status(self, value: ScrapeJobStatus | str):
+        self._status = value.value if isinstance(value, ScrapeJobStatus) else value
 
 
 class ScrapeQueue(Base, TimestampMixin):

@@ -20,7 +20,7 @@ class City(Base, TimestampMixin):
 
     __tablename__ = "cities"
 
-    city_id = Column("city_id", String(36), primary_key=True, default=lambda: str(uuid4()))
+    id = Column(String(36), primary_key=True, default=lambda: str(uuid4()))
 
     # Basic city info
     name = Column(String(100), nullable=False)
@@ -34,11 +34,6 @@ class City(Base, TimestampMixin):
 
     # Priority for scraping order
     priority_rank = Column(Integer, nullable=False)  # Milan=1, then by size
-
-    @property
-    def id(self) -> str:
-        """Primary key accessor (alias for city_id)."""
-        return self.city_id
 
     __table_args__ = (
         {"sqlite_autoincrement": False},

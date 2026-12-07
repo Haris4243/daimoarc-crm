@@ -36,7 +36,6 @@ async_session_maker = async_sessionmaker(
 )
 
 
-@asynccontextmanager
 async def get_db() -> AsyncGenerator[AsyncSession, None]:
     """Get database session with context manager."""
     session = async_session_maker()
