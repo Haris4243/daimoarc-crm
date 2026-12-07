@@ -1,0 +1,146 @@
+{% extends "base.html" %}
+
+{% block title %}Projects - DaimoArc CRM{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-8">
+        <div>
+            <h1 class="text-2xl font-bold text-neutral-900">Projects</h1>
+            <p class="text-neutral-500 mt-1">Track delivery of won deals</p>
+        </div>
+        <a href="/projects/create" class="btn-primary inline-flex items-center gap-2 px-4 py-2 rounded-lg">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+            New Project
+        </a>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white rounded-lg border border-neutral-200 p-4 mb-6">
+        <form method="get" class="flex flex-wrap gap-4 items-end">
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Status</label>
+                <select name="status" class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                    <option value="">All Statuses</option>
+                    {% for s in statuses %}
+                    <option value="{{ s.value }}" {% if status_filter == s.value %}selected{% endif %}>
+                        {{ s.value.replace('_', ' ').title() }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <button type="submit" class="btn-primary px-4 py-2">Filter</button>
+            {% if status_filter %}
+            <a href="/projects" class="btn-secondary px-4 py-2">Clear</a>
+            {% endif %}
+        </form>
+    </div>
+
+    <!-- Projects Table -->
+    <div class="bg-white rounded-lg border border-neutral-200 overflow-hidden">
+        {% if projects %}
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-neutral-50 border-b border-neutral-200">
+                    <tr>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Project</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Company</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Status</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Progress</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Dates</th>
+                        <th class="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Payments</th>
+                        <th class="px-6 py-3 text-right text-xs font-medium text-neutral-500 uppercase tracking-wider">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-neutral-200">
+                    {% for project in projects %}
+                    <tr class="hover:bg-neutral-50">
+                        <td class="px-6 py-4">
+                            <div>
+                                <a href="/projects/{{ project.project_id }}" class="font-medium text-primary-600 hover:text-primary-900">{{ project.name }}</a>
+                                {% if project.deal %}
+                                <p class="text-xs text-neutral-400">Deal: {{ project.deal.deal_id[:8] }}</p>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <p class="text-sm text-neutral-900">{{ project.company.business_name if project.company else 'N/A' }}</p>
+                        </td>
+                        <td class="px-6 py-4">
+                            {% include "projects/_status_badge.html" with context project=project %}
+                        </td>
+                        <td class="px-6 py-4">
+                            {% set total_ms = project.milestones|length if project.milestones else 0 %}
+                            {% set done_ms = project.milestones|selectattr('done_at')|list|length if project.milestones else 0 %}
+                            {% set pct = (done_ms / total_ms * 100)|int if total_ms > 0 else 0 %}
+                            <div class="w-32">
+                                <div class="h-2 bg-neutral-200 rounded-full overflow-hidden">
+                                    <div class="h-full bg-primary-600 rounded-full transition-all" style="width: {{ pct }}%"></div>
+                                </div>
+                                <p class="text-xs text-neutral-500 mt-1">{{ done_ms }} / {{ total_ms }} milestones</p>
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="text-sm">
+                                {% if project.start_date %}
+                                <p class="text-neutral-600">Start: {{ project.start_date.strftime('%d/%m/%Y') }}</p>
+                                {% endif %}
+                                {% if project.due_date %}
+                                <p class="{% if project.due_date < now and project.status not in ['live', 'cancelled'] %}text-red-600{% else %}text-neutral-600{% endif %}">
+                                    Due: {{ project.due_date.strftime('%d/%m/%Y') }}
+                                    {% if project.due_date < now and project.status not in ['live', 'cancelled'] %} (Overdue){% endif %}
+                                </p>
+                                {% endif %}
+                                {% if project.delivered_at %}
+                                <p class="text-emerald-600">Delivered: {{ project.delivered_at.strftime('%d/%m/%Y') }}</p>
+                                {% endif %}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4">
+                            {% set paid = project.payments|selectattr('status', 'equalto', 'paid')|list|length if project.payments else 0 %}
+                            {% set pending = project.payments|selectattr('status', 'equalto', 'pending')|list|length if project.payments else 0 %}
+                            {% set overdue = project.payments|selectattr('status', 'equalto', 'overdue')|list|length if project.payments else 0 %}
+                            <div class="text-sm">
+                                {% if paid %}<span class="text-emerald-600">{{ paid }} paid</span>{% endif %}
+                                {% if pending %}{% if paid %}, {% endif %}<span class="text-primary-600">{{ pending }} pending</span>{% endif %}
+                                {% if overdue %}{% if paid or pending %}, {% endif %}<span class="text-red-600">{{ overdue }} overdue</span>{% endif %}
+                                {% if not project.payments %}<span class="text-neutral-400">No payments</span>{% endif %}
+                            </div>
+                        </td>
+                        <td class="px-6 py-4 text-right">
+                            <div class="flex items-center justify-end gap-2">
+                                <a href="/projects/{{ project.project_id }}" class="btn-secondary text-sm px-3 py-1.5">View</a>
+                            </div>
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if total_pages > 1 %}
+        <div class="px-6 py-4 border-t border-neutral-200 flex items-center justify-between">
+            <p class="text-sm text-neutral-500">Page {{ page }} of {{ total_pages }} ({{ total }} total)</p>
+            <div class="flex gap-2">
+                {% if page > 1 %}
+                <a href="?page={{ page - 1 }}{% if status_filter %}&status={{ status_filter }}{% endif %}" class="btn-secondary text-sm px-3 py-1.5">Previous</a>
+                {% endif %}
+                {% if page < total_pages %}
+                <a href="?page={{ page + 1 }}{% if status_filter %}&status={{ status_filter }}{% endif %}" class="btn-primary text-sm px-3 py-1.5">Next</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+        {% else %}
+        <div class="p-12 text-center">
+            <svg class="mx-auto h-12 w-12 text-neutral-400" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"/></svg>
+            <h3 class="mt-2 text-sm font-medium text-neutral-900">No projects found</h3>
+            <p class="mt-1 text-sm text-neutral-500">Get started by creating a new project.</p>
+            <a href="/projects/create" class="mt-4 btn-primary inline-flex items-center gap-2 px-4 py-2 rounded-lg">Create Project</a>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

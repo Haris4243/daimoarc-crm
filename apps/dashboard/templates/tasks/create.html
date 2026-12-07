@@ -1,0 +1,97 @@
+{% extends "base.html" %}
+
+{% block title %}Create Task - DaimoArc CRM{% endblock %}
+
+{% block content %}
+<div class="max-w-2xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-8">
+        <div class="flex items-center gap-4">
+            <a href="/tasks" class="text-neutral-400 hover:text-neutral-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            </a>
+            <div>
+                <h1 class="text-2xl font-bold text-neutral-900">New Task</h1>
+                <p class="text-neutral-500">Create a new task or reminder</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Related Entity Info -->
+    {% if related_entity %}
+    <div class="mb-6 p-4 bg-primary-50 border border-primary-200 rounded-lg">
+        <p class="text-sm text-primary-800">
+            <strong>Creating task for:</strong>
+            {% if related_type == 'project' %}
+            Project: <a href="/projects/{{ related_entity.project_id }}" class="text-primary-600 hover:underline font-medium">{{ related_entity.name }}</a>
+            {% elif related_type == 'deal' %}
+            Deal: <a href="/deals/{{ related_entity.deal_id }}" class="text-primary-600 hover:underline font-medium">{{ related_entity.deal_id[:8] }}</a>
+            {% elif related_type == 'company' %}
+            Company: {{ related_entity.business_name }}
+            {% endif %}
+        </p>
+    </div>
+    {% endif %}
+
+    <form method="POST" action="/tasks/create" class="bg-white rounded-lg border border-neutral-200 p-6 space-y-6">
+        <input type="hidden" name="related_type" value="{{ related_type or '' }}">
+        <input type="hidden" name="related_id" value="{{ related_id or '' }}">
+
+        <!-- Title -->
+        <div>
+            <label for="title" class="block text-sm font-medium text-neutral-700 mb-1">Title <span class="text-red-500">*</span></label>
+            <input type="text" id="title" name="title" required
+                   class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                   placeholder="e.g., Follow up with client on proposal">
+        </div>
+
+        <!-- Description -->
+        <div>
+            <label for="description" class="block text-sm font-medium text-neutral-700 mb-1">Description</label>
+            <textarea id="description" name="description" rows="4"
+                      class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                      placeholder="Optional details..."></textarea>
+        </div>
+
+        <!-- Type and Priority -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-6">
+            <div>
+                <label for="task_type" class="block text-sm font-medium text-neutral-700 mb-1">Task Type</label>
+                <select id="task_type" name="task_type"
+                        class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                    {% for t in task_types %}
+                    <option value="{{ t.value }}" {% if t.value == 'manual' %}selected{% endif %}>
+                        {{ t.value.replace('_', ' ').title() }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label for="priority" class="block text-sm font-medium text-neutral-700 mb-1">Priority</label>
+                <select id="priority" name="priority"
+                        class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                    {% for p in priorities %}
+                    <option value="{{ p.value }}" {% if p.value == 'medium' %}selected{% endif %}>
+                        {{ p.value.title() }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+        </div>
+
+        <!-- Due Date -->
+        <div>
+            <label for="due_date" class="block text-sm font-medium text-neutral-700 mb-1">Due Date</label>
+            <input type="date" id="due_date" name="due_date"
+                   class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+            <p class="text-xs text-neutral-500 mt-1">Optional. Leave blank for no deadline.</p>
+        </div>
+
+        <!-- Actions -->
+        <div class="flex justify-end gap-3 pt-4 border-t border-neutral-200">
+            <a href="/tasks" class="btn-secondary px-4 py-2 rounded-lg text-sm font-medium">Cancel</a>
+            <button type="submit" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">Create Task</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

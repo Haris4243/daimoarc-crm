@@ -1,0 +1,52 @@
+{# Deal card partial for Kanban board #}
+<div id="deal-{{ deal.deal_id }}"
+     class="deal-card bg-white rounded-lg border border-neutral-200 p-4 shadow-sm hover:shadow-md transition-shadow cursor-grab"
+     draggable="true"
+     data-deal-id="{{ deal.deal_id }}"
+     ondragstart="event.dataTransfer.setData('text/plain', '{{ deal.deal_id }}'); this.classList.add('dragging')"
+     ondragend="this.classList.remove('dragging')">
+    <!-- Company Name -->
+    <h3 class="font-semibold text-neutral-900 text-sm mb-1">{{ deal.company.business_name if deal.company else 'Unknown Company' }}</h3>
+
+    <!-- Contact -->
+    {% if deal.contact %}
+    <p class="text-xs text-neutral-500 mb-2">{{ deal.contact.full_name }} • {{ deal.contact.email }}</p>
+    {% endif %}
+
+    <!-- Value -->
+    <div class="flex items-center justify-between mb-3">
+        <span class="font-bold text-primary-600 text-lg">€{{ "{:,.0f}".format(deal.value or 0) }}</span>
+        <span class="text-xs text-neutral-400">ID: {{ deal.deal_id[:8] }}</span>
+    </div>
+
+    <!-- Services -->
+    {% if deal.services %}
+    <div class="flex flex-wrap gap-1 mb-3">
+        {% for service in deal.services %}
+        <span class="px-2 py-0.5 text-xs bg-primary-50 text-primary-700 rounded">{{ service.replace('_', ' ').title() }}</span>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Updated time -->
+    <p class="text-xs text-neutral-400 mb-3">
+        Updated {{ deal.updated_at.strftime('%d/%m %H:%M') if deal.updated_at else 'Never' }}
+    </p>
+
+    <!-- Actions -->
+    <div class="flex items-center gap-2 pt-2 border-t border-neutral-100">
+        <a href="/deals/{{ deal.deal_id }}" class="flex-1 text-center py-1.5 text-xs font-medium text-primary-600 hover:text-primary-700 bg-primary-50 rounded hover:bg-primary-100 transition-colors">
+            View Details
+        </a>
+        <button hx-get="/deals/{{ deal.deal_id }}/tasks"
+                hx-target="#deal-tasks-{{ deal.deal_id }}"
+                hx-swap="innerHTML"
+                class="p-1.5 text-neutral-400 hover:text-neutral-600 hover:bg-neutral-100 rounded transition-colors"
+                title="Tasks">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+        </button>
+    </div>
+
+    <!-- Tasks preview (loaded on demand) -->
+    <div id="deal-tasks-{{ deal.deal_id }}" class="mt-2 hidden"></div>
+</div>

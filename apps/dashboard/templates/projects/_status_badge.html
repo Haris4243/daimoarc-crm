@@ -1,0 +1,11 @@
+{# Project status badge partial #}
+<span class="px-2 py-1 text-xs font-medium rounded-full
+    {% if project.status == 'onboarding' %}bg-blue-100 text-blue-800
+    {% elif project.status == 'in_delivery' %}bg-primary-100 text-primary-800
+    {% elif project.status == 'review' %}bg-amber-100 text-amber-800
+    {% elif project.status == 'live' %}bg-emerald-100 text-emerald-800
+    {% elif project.status == 'on_hold' %}bg-neutral-100 text-neutral-800
+    {% elif project.status == 'cancelled' %}bg-red-100 text-red-800
+    {% else %}bg-neutral-100 text-neutral-800{% endif %}">
+    {{ project.status.value.replace('_', ' ').title() }}
+</span>

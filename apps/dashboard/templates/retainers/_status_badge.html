@@ -1,0 +1,8 @@
+{# Retainer status badge partial for HTMX updates #}
+<span class="inline-flex px-2 py-1 text-xs font-medium rounded-full
+    {% if retainer.status == RetainerStatus.ACTIVE %}bg-emerald-100 text-emerald-800
+    {% elif retainer.status == RetainerStatus.PAUSED %}bg-amber-100 text-amber-800
+    {% elif retainer.status == RetainerStatus.CANCELLED %}bg-neutral-100 text-neutral-800
+    {% else %}bg-neutral-100 text-neutral-800{% endif %}">
+    {{ retainer.status.value.replace('_', ' ').title() }}
+</span>

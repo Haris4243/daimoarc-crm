@@ -1,0 +1,136 @@
+{% extends "base.html" %}
+
+{% block title %}Retainers - DaimoArc CRM{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-8">
+        <div>
+            <h1 class="text-2xl font-bold text-neutral-900">Retainers</h1>
+            <p class="text-neutral-500 mt-1">Monthly recurring revenue & renewals</p>
+        </div>
+        <a href="/projects" class="btn-secondary px-4 py-2">
+            <svg class="w-4 h-4 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            Projects
+        </a>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 mb-6">
+        <div class="bg-white rounded-lg border border-neutral-200 p-4">
+            <p class="text-xs font-medium text-neutral-500 uppercase tracking-wide">MRR</p>
+            <p class="text-3xl font-bold text-primary-600 mt-1">€{{ "{:,.0f}".format(mrr) }}/mo</p>
+        </div>
+        <div class="bg-white rounded-lg border border-neutral-200 p-4">
+            <p class="text-xs font-medium text-neutral-500 uppercase tracking-wide">ARR</p>
+            <p class="text-3xl font-bold text-primary-600 mt-1">€{{ "{:,.0f}".format(arr) }}/yr</p>
+        </div>
+        <div class="bg-white rounded-lg border border-neutral-200 p-4">
+            <p class="text-xs font-medium text-neutral-500 uppercase tracking-wide">Active Retainers</p>
+            <p class="text-3xl font-bold text-emerald-600 mt-1">
+                {% set active_count = retainers|selectattr('status', 'equalto', RetainerStatus.ACTIVE)|list|length %}
+                {{ active_count }}
+            </p>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white rounded-lg border border-neutral-200 p-4 mb-6">
+        <form method="get" class="flex flex-wrap items-end gap-4">
+            <div class="flex-1 min-w-[150px]">
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Status</label>
+                <select name="status" class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                    <option value="">All</option>
+                    {% for s in statuses %}
+                    <option value="{{ s.value }}" {% if s.value == status_filter %}selected{% endif %}>{{ s.value.replace('_', ' ').title() }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div class="flex items-center gap-2">
+                <input type="checkbox" name="renewal_due_soon" id="renewal_due_soon" value="true" {% if renewal_due_soon %}checked{% endif %} class="w-4 h-4 text-primary-600 border-neutral-300 rounded focus:ring-primary-500">
+                <label for="renewal_due_soon" class="text-sm text-neutral-700 cursor-pointer">Renewal due in 14 days</label>
+            </div>
+            <button type="submit" class="btn-primary px-4 py-2 h-10">Filter</button>
+            <a href="/retainers" class="btn-secondary px-4 py-2 h-10">Clear</a>
+        </form>
+    </div>
+
+    <!-- Retainers Table -->
+    <div class="bg-white rounded-lg border border-neutral-200 overflow-hidden">
+        <div class="overflow-x-auto">
+            <table class="w-full">
+                <thead class="bg-neutral-50 border-b border-neutral-200">
+                    <tr>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wide">Retainer</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wide">Project / Company</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wide">Service</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-neutral-500 uppercase tracking-wide">Monthly</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wide">Next Charge</th>
+                        <th class="px-4 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wide">Status</th>
+                        <th class="px-4 py-3 text-right text-xs font-medium text-neutral-500 uppercase tracking-wide">Actions</th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-neutral-100">
+                    {% for retainer in retainers %}
+                    <tr class="hover:bg-neutral-50 {% if retainer.next_charge_date and retainer.next_charge_date < now + timedelta(days=14) and retainer.status == RetainerStatus.ACTIVE %}bg-amber-50{% endif %}">
+                        <td class="px-4 py-3">
+                            <div class="text-sm font-medium text-neutral-900">{{ retainer.retainer_id[:8] }}</div>
+                        </td>
+                        <td class="px-4 py-3">
+                            {% if retainer.project %}
+                            <a href="/projects/{{ retainer.project.project_id }}" class="text-sm font-medium text-primary-600 hover:underline">{{ retainer.project.name }}</a>
+                            {% if retainer.project.company %}
+                            <div class="text-xs text-neutral-500">{{ retainer.project.company.business_name }}</div>
+                            {% endif %}
+                            {% else %}
+                            <span class="text-sm text-neutral-400">No project</span>
+                            {% endif %}
+                        </td>
+                        <td class="px-4 py-3 text-sm text-neutral-600">{{ retainer.service_type }}</td>
+                        <td class="px-4 py-3 text-right text-sm font-medium text-neutral-900">€{{ "{:,.2f}".format(retainer.monthly_amount_eur) }}</td>
+                        <td class="px-4 py-3">
+                            {% if retainer.next_charge_date %}
+                            <span class="{% if retainer.next_charge_date < now + timedelta(days=14) and retainer.status == RetainerStatus.ACTIVE %}text-amber-600 font-medium{% else %}text-neutral-600{% endif %}">
+                                {{ retainer.next_charge_date.strftime('%d/%m/%Y') }}
+                                {% if retainer.next_charge_date < now + timedelta(days=14) and retainer.status == RetainerStatus.ACTIVE %}
+                                <span class="ml-1 inline-flex px-1.5 py-0.5 text-xs font-medium rounded bg-amber-100 text-amber-800">Due Soon</span>
+                                {% endif %}
+                            </span>
+                            {% else %}<span class="text-neutral-400">—</span>{% endif %}
+                        </td>
+                        <td class="px-4 py-3">
+                            <div id="retainer-status-{{ retainer.retainer_id }}">
+                                {% include "retainers/_status_badge.html" %}
+                            </div>
+                        </td>
+                        <td class="px-4 py-3 text-right">
+                            <a href="/retainers/{{ retainer.retainer_id }}" class="text-primary-600 hover:underline text-sm">View</a>
+                        </td>
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="7" class="px-4 py-8 text-center text-neutral-500">No retainers found</td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- Pagination -->
+        {% if total_pages > 1 %}
+        <div class="px-4 py-3 border-t border-neutral-200 flex items-center justify-between">
+            <p class="text-sm text-neutral-500">Page {{ page }} of {{ total_pages }} ({{ total }} total)</p>
+            <div class="flex gap-2">
+                {% if page > 1 %}
+                <a href="?page={{ page - 1 }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if company_id_filter %}&company_id={{ company_id_filter }}{% endif %}{% if renewal_due_soon %}&renewal_due_soon=true{% endif %}" class="btn-secondary px-3 py-1 text-sm">Previous</a>
+                {% endif %}
+                {% if page < total_pages %}
+                <a href="?page={{ page + 1 }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if company_id_filter %}&company_id={{ company_id_filter }}{% endif %}{% if renewal_due_soon %}&renewal_due_soon=true{% endif %}" class="btn-primary px-3 py-1 text-sm">Next</a>
+                {% endif %}
+            </div>
+        </div>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}

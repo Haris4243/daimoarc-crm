@@ -1,0 +1,46 @@
+{# Tasks partial for deal detail #}
+{% if tasks %}
+<div class="space-y-3">
+    {% for task in tasks %}
+    <div class="flex items-start gap-3 p-3 bg-neutral-50 rounded-lg border border-neutral-100 {% if task.completed %}opacity-60{% endif %}">
+        <input type="checkbox"
+               {% if task.completed %}checked{% endif %}
+               hx-post="/deals/tasks/{{ task.task_id }}/complete"
+               hx-target="closest .task-item"
+               hx-swap="outerHTML"
+               class="mt-1 w-4 h-4 text-primary-600 border-neutral-300 rounded focus:ring-primary-500 cursor-pointer">
+        <div class="flex-1 min-w-0 task-item">
+            <div class="flex items-center gap-2">
+                <h4 class="font-medium text-sm text-neutral-900 {% if task.completed %}line-through text-neutral-400{% endif %}">{{ task.title }}</h4>
+                {% if task.auto_generated and task.auto_generated != 'none' %}
+                <span class="px-1.5 py-0.5 text-xs bg-primary-100 text-primary-700 rounded">{{ task.auto_generated.value.replace('_', ' ').title() }}</span>
+                {% endif %}
+            </div>
+            {% if task.description %}
+            <p class="text-xs text-neutral-500 mt-1">{{ task.description }}</p>
+            {% endif %}
+            <div class="flex items-center gap-3 mt-2">
+                {% if task.due_at %}
+                <span class="text-xs {% if task.due_at < now and not task.completed %}text-red-600{% else %}text-neutral-400{% endif %}">
+                    Due: {{ task.due_at.strftime('%d/%m/%Y %H:%M') }}
+                </span>
+                {% endif %}
+                {% if task.completed %}
+                <span class="text-xs text-emerald-600">Completed {{ task.completed_at.strftime('%d/%m %H:%M') if task.completed_at else '' }}</span>
+                {% endif %}
+            </div>
+        </div>
+        <button hx-post="/deals/tasks/{{ task.task_id }}/delete"
+                hx-target="closest .task-item"
+                hx-swap="outerHTML"
+                hx-confirm="Delete this task?"
+                class="p-1 text-neutral-400 hover:text-red-600 hover:bg-red-50 rounded transition-colors"
+                title="Delete">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
+        </button>
+    </div>
+    {% endfor %}
+</div>
+{% else %}
+<p class="text-neutral-500 text-sm text-center py-8">No tasks yet</p>
+{% endif %}

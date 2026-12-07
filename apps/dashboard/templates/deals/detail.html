@@ -1,0 +1,357 @@
+{% extends "base.html" %}
+
+{% block title %}{{ deal.company.business_name if deal.company else 'Deal' }} - DaimoArc{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-neutral-50">
+    <!-- Header -->
+    <header class="bg-white border-b border-neutral-200 sticky top-0 z-40">
+        <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-4">
+                    <a href="/deals" class="text-xl font-bold text-primary-600">DaimoArc</a>
+                    <nav class="hidden md:flex items-center gap-6">
+                        <a href="/" class="text-sm font-medium text-neutral-600 hover:text-primary-600">Dashboard</a>
+                        <a href="/leads" class="text-sm font-medium text-neutral-600 hover:text-primary-600">Leads</a>
+                        <a href="/deals" class="text-sm font-medium text-primary-600">Deals</a>
+                        <a href="/inbox" class="text-sm font-medium text-neutral-600 hover:text-primary-600">Inbox</a>
+                        <a href="/projects" class="text-sm font-medium text-neutral-600 hover:text-primary-600">Projects</a>
+                    </nav>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span class="text-sm text-neutral-600">{{ user.name }}</span>
+                    <div class="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-medium text-sm">
+                        {{ user.initials }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- Breadcrumb & Header -->
+        <div class="mb-6">
+            <nav class="flex items-center gap-2 text-sm text-neutral-500 mb-2">
+                <a href="/deals" class="hover:text-primary-600">Deals</a>
+                <span>/</span>
+                <span class="text-neutral-900 font-medium">{{ deal.company.business_name if deal.company else 'Deal' }}</span>
+            </nav>
+            <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+                <div>
+                    <h1 class="text-2xl font-bold text-neutral-900">{{ deal.company.business_name if deal.company else 'Deal' }}</h1>
+                    <div class="flex items-center gap-3 mt-2">
+                        <span class="px-3 py-1 text-sm font-medium rounded-full
+                            {% if deal.stage.value == 'interested' %}bg-green-100 text-green-800
+                            {% elif deal.stage.value == 'call_scheduled' %}bg-blue-100 text-blue-800
+                            {% elif deal.stage.value == 'proposal_sent' %}bg-amber-100 text-amber-800
+                            {% elif deal.stage.value == 'won' %}bg-emerald-100 text-emerald-800
+                            {% elif deal.stage.value == 'lost' %}bg-red-100 text-red-800
+                            {% else %}bg-neutral-100 text-neutral-800{% endif %}">
+                            {{ deal.stage.value.replace('_', ' ').title() }}
+                        </span>
+                        <span class="text-sm text-neutral-500">€{{ "{:,.0f}".format(deal.value or 0) }}</span>
+                        <span class="text-sm text-neutral-500">Deal #{{ deal.deal_id[:8] }}</span>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2">
+                    <a href="/deals" class="btn-secondary inline-flex items-center gap-2 px-4 py-2 rounded-lg border border-neutral-300 text-neutral-700 hover:bg-neutral-50 text-sm font-medium">
+                        ← Back to Kanban
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+            <!-- Main Content -->
+            <div class="lg:col-span-2 space-y-6">
+                <!-- Deal Info Card -->
+                <div class="bg-white rounded-lg border border-neutral-200 p-6">
+                    <div class="flex items-center justify-between mb-4">
+                        <h2 class="text-lg font-semibold text-neutral-900">Deal Information</h2>
+                    </div>
+
+                    <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-medium text-neutral-500 mb-1">Stage</label>
+                            <select id="deal-stage"
+                                    hx-post="/deals/{{ deal.deal_id }}/update-stage"
+                                    hx-target="#deal-stage-container"
+                                    hx-swap="outerHTML"
+                                    class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                                {% for stage in stages %}
+                                <option value="{{ stage.value }}" {% if deal.stage == stage %}selected{% endif %}>
+                                    {{ stage.value.replace('_', ' ').title() }}
+                                </option>
+                                {% endfor %}
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-neutral-500 mb-1">Value (€)</label>
+                            <input type="number"
+                                   step="0.01"
+                                   value="{{ deal.value or 0 }}"
+                                   hx-post="/deals/{{ deal.deal_id }}/update"
+                                   hx-target="#deal-info-content"
+                                   hx-swap="outerHTML"
+                                   hx-trigger="change"
+                                   class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-medium text-neutral-500 mb-1">Services</label>
+                            <div class="flex flex-wrap gap-2">
+                                {% for service in services %}
+                                <label class="inline-flex items-center gap-2 cursor-pointer">
+                                    <input type="checkbox"
+                                           name="services"
+                                           value="{{ service.value }}"
+                                           {% if service.value in (deal.services or []) %}checked{% endif %}
+                                           hx-post="/deals/{{ deal.deal_id }}/update"
+                                           hx-target="#deal-info-content"
+                                           hx-swap="outerHTML"
+                                           hx-include="closest form"
+                                           class="w-4 h-4 text-primary-600 border-neutral-300 rounded focus:ring-primary-500">
+                                    <span class="text-sm text-neutral-700">{{ service.value.replace('_', ' ').title() }}</span>
+                                </label>
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-neutral-500 mb-1">Company</label>
+                            <p class="text-sm text-neutral-900">{{ deal.company.business_name if deal.company else 'N/A' }}</p>
+                        </div>
+
+                        <div>
+                            <label class="block text-xs font-medium text-neutral-500 mb-1">Contact</label>
+                            <p class="text-sm text-neutral-900">{{ deal.contact.full_name if deal.contact else 'N/A' }}</p>
+                        </div>
+
+                        <div class="sm:col-span-2">
+                            <label class="block text-xs font-medium text-neutral-500 mb-1">Created</label>
+                            <p class="text-sm text-neutral-900">{{ deal.created_at.strftime('%d/%m/%Y %H:%M') if deal.created_at else 'N/A' }}</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Timeline / Notes -->
+                <div class="bg-white rounded-lg border border-neutral-200">
+                    <div class="p-6 border-b border-neutral-200 flex items-center justify-between">
+                        <h2 class="text-lg font-semibold text-neutral-900">Timeline & Notes</h2>
+                    </div>
+
+                    <div id="deal-timeline" class="p-6">
+                        <!-- Stage History -->
+                        {% if deal.stage_history %}
+                        <div class="space-y-4 mb-6">
+                            <h3 class="text-sm font-medium text-neutral-600 uppercase tracking-wider">Stage Changes</h3>
+                            {% for history in deal.stage_history %}
+                            <div class="flex gap-3 pb-4 border-b border-neutral-100 last:border-0">
+                                <div class="flex-shrink-0 w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-600 text-xs font-medium">
+                                    {{ loop.index }}
+                                </div>
+                                <div class="flex-1 min-w-0">
+                                    <p class="text-sm text-neutral-900">
+                                        <span class="font-medium">{{ history.changed_by_user.full_name if history.changed_by_user else 'System' }}</span>
+                                        moved deal from
+                                        <span class="font-medium {% if history.from_stage %}{% if history.from_stage.value == 'won' %}text-emerald-600{% elif history.from_stage.value == 'lost' %}text-red-600{% else %}text-primary-600{% endif %}{% else %}text-neutral-400{% endif %}">
+                                            {{ history.from_stage.value.replace('_', ' ').title() if history.from_stage else 'New' }}
+                                        </span>
+                                        to
+                                        <span class="font-medium {% if history.to_stage.value == 'won' %}text-emerald-600{% elif history.to_stage.value == 'lost' %}text-red-600{% else %}text-primary-600{% endif %}">
+                                            {{ history.to_stage.value.replace('_', ' ').title() }}
+                                        </span>
+                                    </p>
+                                    <p class="text-xs text-neutral-500">{{ history.created_at.strftime('%d/%m/%Y %H:%M') }}</p>
+                                    {% if history.notes %}
+                                    <p class="text-sm text-neutral-600 mt-1">{{ history.notes }}</p>
+                                    {% endif %}
+                                </div>
+                            </div>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+
+                        <!-- Notes -->
+                        <div class="space-y-4">
+                            <div class="flex items-center justify-between mb-4">
+                                <h3 class="text-sm font-medium text-neutral-600 uppercase tracking-wider">Notes</h3>
+                                <button onclick="showNoteForm()" class="btn-primary text-sm px-3 py-1.5">Add Note</button>
+                            </div>
+
+                            <!-- Add Note Form (hidden by default) -->
+                            <div id="note-form" class="hidden mb-4 p-4 bg-neutral-50 rounded-lg">
+                                <form hx-post="/deals/{{ deal.deal_id }}/add-note" hx-target="#notes-list" hx-swap="afterbegin">
+                                    <textarea name="content" rows="3" class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="Add a note..." required></textarea>
+                                    <div class="flex justify-end gap-2 mt-2">
+                                        <button type="button" onclick="hideNoteForm()" class="btn-secondary text-sm px-3 py-1.5">Cancel</button>
+                                        <button type="submit" class="btn-primary text-sm px-3 py-1.5">Add Note</button>
+                                    </div>
+                                </form>
+                            </div>
+
+                            <div id="notes-list" class="space-y-4">
+                                {% if deal.notes %}
+                                {% for note in deal.notes %}
+                                {% include "deals/_note.html" with context note=note %}
+                                {% endfor %}
+                                {% else %}
+                                <p class="text-neutral-500 text-sm text-center py-8">No notes yet</p>
+                                {% endif %}
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Inbound Message Context -->
+                {% if inbound %}
+                <div class="bg-white rounded-lg border border-neutral-200 p-6">
+                    <h2 class="text-lg font-semibold text-neutral-900 mb-4">Related Inbound Message</h2>
+                    <div class="p-4 bg-neutral-50 rounded-lg">
+                        <p class="text-sm text-neutral-600 mb-2"><span class="font-medium">From:</span> {{ inbound.from_email }}</p>
+                        <p class="text-sm text-neutral-600 mb-2"><span class="font-medium">Subject:</span> {{ inbound.subject }}</p>
+                        <p class="text-sm text-neutral-600 mb-2"><span class="font-medium">Classification:</span>
+                            <span class="px-2 py-0.5 text-xs font-medium rounded-full
+                                {% if inbound.classification == 'interested' %}bg-green-100 text-green-800
+                                {% elif inbound.classification == 'question' %}bg-blue-100 text-blue-800
+                                {% elif inbound.classification == 'not_interested' %}bg-red-100 text-red-800
+                                {% elif inbound.classification == 'out_of_office' %}bg-amber-100 text-amber-800
+                                {% elif inbound.classification == 'unsubscribe' %}bg-neutral-100 text-neutral-800
+                                {% elif inbound.classification == 'bounce' %}bg-red-100 text-red-800
+                                {% else %}bg-neutral-100 text-neutral-800{% endif %}">
+                                {{ inbound.classification.replace('_', ' ').title() }}
+                            </span>
+                        </p>
+                        <div class="mt-3">
+                            <p class="text-sm text-neutral-600"><span class="font-medium">Body:</span></p>
+                            <p class="text-sm text-neutral-900 whitespace-pre-wrap mt-1">{{ inbound.body_text }}</p>
+                        </div>
+                        {% if inbound.suggested_reply_it %}
+                        <div class="mt-3 p-3 bg-primary-50 rounded-lg border border-primary-100">
+                            <p class="text-xs font-medium text-primary-700 mb-1">Suggested Reply (IT):</p>
+                            <p class="text-sm text-primary-900">{{ inbound.suggested_reply_it }}</p>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Sidebar -->
+            <div class="lg:col-span-1 space-y-6">
+                <!-- Quick Stats -->
+                <div class="bg-white rounded-lg border border-neutral-200 p-6">
+                    <h3 class="text-lg font-semibold text-neutral-900 mb-4">Quick Stats</h3>
+                    <dl class="space-y-4">
+                        <div>
+                            <dt class="text-xs font-medium text-neutral-500">Deal Value</dt>
+                            <dd class="text-2xl font-bold text-primary-600 mt-1">€{{ "{:,.0f}".format(deal.value or 0) }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-medium text-neutral-500">Current Stage</dt>
+                            <dd class="text-lg font-semibold text-neutral-900 mt-1">{{ deal.stage.value.replace('_', ' ').title() }}</dd>
+                        </div>
+                        <div>
+                            <dt class="text-xs font-medium text-neutral-500">Services</dt>
+                            <dd class="mt-1">
+                                {% if deal.services %}
+                                <div class="flex flex-wrap gap-1">
+                                    {% for service in deal.services %}
+                                    <span class="px-2 py-0.5 text-xs bg-primary-50 text-primary-700 rounded">{{ service.replace('_', ' ').title() }}</span>
+                                    {% endfor %}
+                                </div>
+                                {% else %}
+                                <span class="text-neutral-500">None</span>
+                                {% endif %}
+                            </dd>
+                        </div>
+                        <div class="pt-4 border-t border-neutral-100">
+                            <dt class="text-xs font-medium text-neutral-500">Days in Stage</dt>
+                            <dd class="text-lg font-semibold text-neutral-900 mt-1">{{ (deal.updated_at - deal.created_at).days if deal.updated_at and deal.created_at else 0 }}</dd>
+                        </div>
+                    </dl>
+                </div>
+
+                <!-- Tasks -->
+                <div class="bg-white rounded-lg border border-neutral-200">
+                    <div class="p-6 border-b border-neutral-200 flex items-center justify-between">
+                        <h3 class="text-lg font-semibold text-neutral-900">Tasks</h3>
+                        <button onclick="showTaskForm()" class="btn-primary text-sm px-3 py-1.5">Add Task</button>
+                    </div>
+
+                    <div id="deal-tasks" class="p-6">
+                        {% include "deals/_tasks.html" with context tasks=deal.tasks %}
+                    </div>
+
+                    <!-- Add Task Form (hidden by default) -->
+                    <div id="task-form" class="hidden px-6 pb-6">
+                        <form hx-post="/deals/{{ deal.deal_id }}/tasks" hx-target="#deal-tasks" hx-swap="innerHTML">
+                            <div class="space-y-3">
+                                <div>
+                                    <label class="block text-xs font-medium text-neutral-500 mb-1">Title</label>
+                                    <input type="text" name="title" required class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-neutral-500 mb-1">Description</label>
+                                    <textarea name="description" rows="2" class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"></textarea>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-medium text-neutral-500 mb-1">Due Date</label>
+                                    <input type="datetime-local" name="due_at" class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                                </div>
+                                <div class="flex justify-end gap-2">
+                                    <button type="button" onclick="hideTaskForm()" class="btn-secondary text-sm px-3 py-1.5">Cancel</button>
+                                    <button type="submit" class="btn-primary text-sm px-3 py-1.5">Create Task</button>
+                                </div>
+                            </div>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Actions -->
+                <div class="bg-white rounded-lg border border-neutral-200 p-6">
+                    <h3 class="text-lg font-semibold text-neutral-900 mb-4">Actions</h3>
+                    <div class="space-y-2">
+                        {% if deal.stage != DealStage.WON %}
+                        <a href="/projects/create?deal_id={{ deal.deal_id }}" class="btn-primary w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                            Convert to Project
+                        </a>
+                        {% endif %}
+                        {% if deal.stage == DealStage.WON %}
+                        <a href="/projects?deal_id={{ deal.deal_id }}" class="btn-secondary w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg">
+                            View Project
+                        </a>
+                        {% endif %}
+                        <button onclick="showNoteForm()" class="btn-secondary w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg">
+                            <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
+                            Add Note
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+</div>
+
+<script>
+function showNoteForm() {
+    document.getElementById('note-form').classList.remove('hidden');
+    document.getElementById('note-form').querySelector('textarea').focus();
+}
+
+function hideNoteForm() {
+    document.getElementById('note-form').classList.add('hidden');
+}
+
+function showTaskForm() {
+    document.getElementById('task-form').classList.remove('hidden');
+    document.getElementById('task-form').querySelector('input[name="title"]').focus();
+}
+
+function hideTaskForm() {
+    document.getElementById('task-form').classList.add('hidden');
+}
+</script>
+{% endblock %}

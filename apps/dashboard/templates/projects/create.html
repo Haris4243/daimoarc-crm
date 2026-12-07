@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+
+{% block title %}Create Project - DaimoArc CRM{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-8">
+        <div class="flex items-center gap-4">
+            <a href="/projects" class="text-neutral-400 hover:text-neutral-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            </a>
+            <div>
+                <h1 class="text-2xl font-bold text-neutral-900">Create Project</h1>
+                <p class="text-neutral-500 mt-1">Set up a new delivery project</p>
+            </div>
+        </div>
+    </div>
+
+    {% if deal %}
+    <div class="mb-6 p-4 bg-primary-50 border border-primary-100 rounded-lg">
+        <h3 class="font-medium text-primary-900 mb-2">Created from Deal</h3>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-sm">
+            <div>
+                <span class="text-primary-700">Deal ID:</span>
+                <span class="text-primary-900 ml-1">{{ deal.deal_id[:8] }}</span>
+            </div>
+            <div>
+                <span class="text-primary-700">Company:</span>
+                <span class="text-primary-900 ml-1">{{ deal.company.business_name if deal.company else 'N/A' }}</span>
+            </div>
+            <div>
+                <span class="text-primary-700">Value:</span>
+                <span class="text-primary-900 ml-1">€{{ "{:,.0f}".format(deal.value_eur or 0) }}</span>
+            </div>
+        </div>
+    </div>
+    {% endif %}
+
+    {% if error %}
+    <div class="mb-6 p-4 bg-red-50 border border-red-200 rounded-lg text-red-800">{{ error }}</div>
+    {% endif %}
+
+    <form method="post" class="bg-white rounded-lg border border-neutral-200 p-6 space-y-6">
+        {% if deal %}
+        <input type="hidden" name="deal_id" value="{{ deal.deal_id }}">
+        {% else %}
+        <div>
+            <label class="block text-xs font-medium text-neutral-500 mb-1">Company <span class="text-red-500">*</span></label>
+            <select name="company_id" required class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                <option value="">Select company...</option>
+                {% for c in companies %}
+                <option value="{{ c.company_id }}">{{ c.business_name }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        {% endif %}
+
+        <div>
+            <label class="block text-xs font-medium text-neutral-500 mb-1">Project Name <span class="text-red-500">*</span></label>
+            <input type="text" name="name" required
+                   {% if deal %}value="{{ deal.company.business_name if deal.company else '' }} - Project"{% endif %}
+                   class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500"
+                   placeholder="e.g., Website Redesign for Acme Corp">
+        </div>
+
+        <div>
+            <label class="block text-xs font-medium text-neutral-500 mb-1">Status</label>
+            <select name="status" class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                {% for s in statuses %}
+                <option value="{{ s.value }}" {% if s == ProjectStatus.ONBOARDING %}selected{% endif %}>
+                    {{ s.value.replace('_', ' ').title() }}
+                </option>
+                {% endfor %}
+            </select>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Start Date</label>
+                <input type="date" name="start_date" value="{{ now.date().isoformat() }}" class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Due Date</label>
+                <input type="date" name="due_date" class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+            </div>
+        </div>
+
+        <div class="border-t border-neutral-200 pt-6">
+            <h3 class="text-lg font-medium text-neutral-900 mb-4">Hosting & Credentials</h3>
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Domain Name</label>
+                <input type="text" name="domain_name" class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="example.com">
+            </div>
+            <div class="mt-4">
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Hosting Notes</label>
+                <textarea name="hosting_notes" rows="2" class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="Hosting provider, server details, etc."></textarea>
+            </div>
+            <div class="mt-4">
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Credentials Reference</label>
+                <input type="text" name="credentials_ref" class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="Reference to password manager entry (e.g., 1Password: DaimoArc/Acme Corp)">
+                <p class="text-xs text-neutral-500 mt-1">Never store actual passwords. Only a reference/pointer.</p>
+            </div>
+        </div>
+
+        <div class="flex justify-end gap-3 border-t border-neutral-200 pt-6">
+            <a href="/projects" class="btn-secondary px-4 py-2">Cancel</a>
+            <button type="submit" class="btn-primary px-4 py-2">Create Project</button>
+        </div>
+    </form>
+</div>
+{% endblock %}

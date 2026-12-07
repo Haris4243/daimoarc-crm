@@ -1,0 +1,61 @@
+<div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+    <!-- Pending -->
+    <div class="bg-white border border-gray-200 rounded-xl p-5">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm text-gray-600">In Coda</p>
+                <p class="text-2xl font-bold text-gray-900 mt-1">{{ pending_count }}</p>
+            </div>
+            <div class="bg-blue-50 p-3 rounded-lg">
+                <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- Approved Today -->
+    <div class="bg-white border border-gray-200 rounded-xl p-5">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm text-gray-600">Approvate Oggi</p>
+                <p class="text-2xl font-bold text-gray-900 mt-1">{{ approved_today }}</p>
+            </div>
+            <div class="bg-green-50 p-3 rounded-lg">
+                <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"></path>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- Rejected Today -->
+    <div class="bg-white border border-gray-200 rounded-xl p-5">
+        <div class="flex items-center justify-between">
+            <div>
+                <p class="text-sm text-gray-600">Rifiutate Oggi</p>
+                <p class="text-2xl font-bold text-gray-900 mt-1">{{ rejected_today }}</p>
+            </div>
+            <div class="bg-red-50 p-3 rounded-lg">
+                <svg class="w-6 h-6 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"></path>
+                </svg>
+            </div>
+        </div>
+    </div>
+
+    <!-- Progress to Auto -->
+    <div class="bg-white border border-gray-200 rounded-xl p-5 {% if not shadow_mode %}opacity-50{% endif %}">
+        <div>
+            <p class="text-sm text-gray-600">Verso Invio Automatico</p>
+            <div class="flex items-center justify-between mt-1">
+                <p class="text-2xl font-bold text-gray-900">{{ total_approved }} / {{ emails_before_auto }}</p>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-2 mt-2">
+                <div class="bg-blue-600 h-2 rounded-full transition-all duration-300"
+                     style="width: {{ (total_approved / emails_before_auto * 100) if emails_before_auto > 0 else 0 }}%"></div>
+            </div>
+            <p class="mt-1 text-xs text-gray-500">{{ remaining_before_auto }} rimanenti</p>
+        </div>
+    </div>
+</div>

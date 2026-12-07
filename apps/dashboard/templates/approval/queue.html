@@ -1,0 +1,193 @@
+{% extends "base.html" %}
+
+{% block title %}Approval Queue - DaimoArc CRM{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
+    <div class="mb-8">
+        <div class="flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900">Approval Queue</h1>
+                <p class="mt-1 text-gray-600">Review and approve emails before sending (Shadow Mode)</p>
+            </div>
+            <div class="flex items-center space-x-4">
+                <!-- Shadow Mode Toggle -->
+                <div class="flex items-center space-x-2">
+                    <span class="text-sm text-gray-600">Shadow Mode:</span>
+                    <label class="relative inline-flex items-center cursor-pointer">
+                        <input type="checkbox"
+                               id="shadow-toggle"
+                               {% if shadow_mode %}checked{% endif %}
+                               hx-post="/approval/shadow-mode/toggle"
+                               hx-vals='js:{enabled: document.getElementById("shadow-toggle").checked}'
+                               hx-target="#shadow-status"
+                               hx-swap="outerHTML"
+                               class="sr-only peer">
+                        <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                    </label>
+                    <span id="shadow-status" class="text-sm {% if shadow_mode %}text-green-600{% else %}text-amber-600{% endif %} font-medium">
+                        {% if shadow_mode %}ON{% else %}OFF{% endif %}
+                    </span>
+                </div>
+
+                <!-- Kill Switch -->
+                <button onclick="confirmKillSwitch()"
+                        class="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-medium transition-colors">
+                    🛑 Kill Switch
+                </button>
+            </div>
+        </div>
+
+        <!-- Progress Bar -->
+        {% if shadow_mode %}
+        <div class="mt-6">
+            <div class="flex items-center justify-between text-sm mb-2">
+                <span class="text-gray-600">Progresso verso invio automatico</span>
+                <span class="font-medium text-gray-900">{{ approved_count }} / {{ emails_before_auto }} approvate</span>
+            </div>
+            <div class="w-full bg-gray-200 rounded-full h-3">
+                <div class="bg-blue-600 h-3 rounded-full transition-all duration-300"
+                     style="width: {{ (approved_count / emails_before_auto * 100) if emails_before_auto > 0 else 0 }}%"></div>
+            </div>
+            <p class="mt-1 text-sm text-gray-500">
+                {{ remaining_before_auto }} email rimanenti prima del passaggio automatico
+            </p>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6" hx-get="/approval/queue/stats" hx-trigger="load, every 30s" hx-target="this" hx-swap="innerHTML">
+        <!-- Stats loaded via HTMX -->
+    </div>
+
+    <!-- Queue Table -->
+    <div class="bg-white shadow-sm border border-gray-200 rounded-xl overflow-hidden">
+        <div class="px-6 py-4 border-b border-gray-200 flex items-center justify-between">
+            <h2 class="text-lg font-semibold text-gray-900">Email in attesa di approvazione ({{ total }})</h2>
+            {% if total > per_page %}
+            <div class="flex items-center space-x-2">
+                <span class="text-sm text-gray-500">Pagina {{ page }} di {{ total_pages }}</span>
+                {% if has_prev %}
+                <a href="/approval/queue?page={{ page - 1 }}" class="text-blue-600 hover:text-blue-800 text-sm">Precedente</a>
+                {% endif %}
+                {% if has_next %}
+                <a href="/approval/queue?page={{ page + 1 }}" class="text-blue-600 hover:text-blue-800 text-sm">Successiva</a>
+                {% endif %}
+            </div>
+            {% endif %}
+        </div>
+
+        {% if queue_items %}
+        <div class="divide-y divide-gray-200">
+            {% for item in queue_items %}
+            <div class="p-6 hover:bg-gray-50 transition-colors">
+                <div class="flex flex-col lg:flex-row lg:items-start gap-6">
+                    <!-- Left: Company Info -->
+                    <div class="flex-1 min-w-0">
+                        <div class="flex items-start justify-between gap-4">
+                            <div>
+                                <h3 class="text-lg font-semibold text-gray-900">{{ item.business_name }}</h3>
+                                <p class="text-sm text-gray-500 mt-1">{{ item.city }} • Step {{ item.sequence_step }} • Variante {{ item.variant_label }}</p>
+                                <p class="text-sm text-gray-400 mt-1">{{ item.contact_email }}</p>
+                            </div>
+                            <div class="flex items-center space-x-2 shrink-0">
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                    {{ item.llm_provider }} / {{ item.llm_model }}
+                                </span>
+                                <span class="inline-flex items-center px-2.5 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                                    {{ item.scheduled_for.strftime('%d/%m/%Y %H:%M') if item.scheduled_for else 'Non programmata' }}
+                                </span>
+                            </div>
+                        </div>
+
+                        <!-- Audit Facts -->
+                        {% if item.audit_facts %}
+                        <div class="mt-3 flex flex-wrap gap-2">
+                            {% for fact in item.audit_facts %}
+                            <span class="inline-flex items-center px-2 py-1 rounded text-xs bg-gray-50 text-gray-600 border border-gray-200">
+                                {{ fact }}
+                            </span>
+                            {% endfor %}
+                        </div>
+                        {% endif %}
+                    </div>
+
+                    <!-- Right: Actions -->
+                    <div class="flex items-center space-x-2 shrink-0">
+                        <button onclick="openDetail('{{ item.message_id }}')"
+                                class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg text-sm font-medium transition-colors">
+                            Visualizza
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Expandable detail row (loaded via HTMX) -->
+                <div id="detail-{{ item.message_id }}" class="hidden mt-4 pt-4 border-t border-gray-200"></div>
+            </div>
+            {% endfor %}
+        </div>
+        {% else %}
+        <div class="p-12 text-center">
+            <svg class="mx-auto h-12 w-12 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"></path>
+            </svg>
+            <h3 class="mt-2 text-sm font-medium text-gray-900">Nessuna email in coda</h3>
+            <p class="mt-1 text-sm text-gray-500">Le email appariranno qui quando saranno pronte per l'approvazione.</p>
+        </div>
+        {% endif %}
+    </div>
+</div>
+
+<!-- Detail Modal -->
+<div id="detail-modal" class="fixed inset-0 z-50 hidden overflow-y-auto" role="dialog">
+    <div class="flex min-h-full items-center justify-center p-4">
+        <div class="fixed inset-0 bg-gray-500 bg-opacity-75 transition-opacity" onclick="closeDetail()"></div>
+        <div id="detail-modal-content" class="relative w-full max-w-4xl bg-white rounded-xl shadow-xl"></div>
+    </div>
+</div>
+
+<script>
+function openDetail(messageId) {
+    const modal = document.getElementById('detail-modal');
+    const content = document.getElementById('detail-modal-content');
+    modal.classList.remove('hidden');
+    content.innerHTML = '<div class="p-8 text-center"><svg class="animate-spin h-8 w-8 text-blue-600 mx-auto" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path></svg></div>';
+
+    fetch(`/approval/queue/${messageId}`)
+        .then(response => response.text())
+        .then(html => {
+            content.innerHTML = html;
+        });
+}
+
+function closeDetail() {
+    document.getElementById('detail-modal').classList.add('hidden');
+    document.getElementById('detail-modal-content').innerHTML = '';
+}
+
+function confirmKillSwitch() {
+    const reason = prompt("Inserisci il motivo per l'attivazione del Kill Switch:");
+    if (reason) {
+        const formData = new FormData();
+        formData.append('reason', reason);
+        fetch('/approval/kill-switch', {
+            method: 'POST',
+            body: formData
+        }).then(response => response.text())
+        .then(html => {
+            alert('Kill Switch attivato!');
+            location.reload();
+        });
+    }
+}
+
+// Close modal on Escape key
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeDetail();
+    }
+});
+</script>
+{% endblock %}

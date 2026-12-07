@@ -1,0 +1,316 @@
+{% extends "dashboard.html" %}
+
+{% block dashboard_content %}
+<div class="space-y-6">
+    <!-- Page Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-neutral-900">Overview</h1>
+            <p class="text-neutral-500 mt-1">Funnel, pipeline, revenue, and system health at a glance</p>
+        </div>
+        <button
+            hx-get="/overview/stats-cards"
+            hx-target="#stats-cards"
+            hx-swap="innerHTML"
+            class="px-4 py-2 text-sm font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors"
+        >
+            <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"/></svg>
+            Refresh Stats
+        </button>
+    </div>
+
+    <!-- Alerts Banner -->
+    {% if alerts %}
+    <div class="space-y-3" id="alerts-banner">
+        {% for alert in alerts %}
+        <div class="p-4 rounded-lg border-l-4 {% if alert.type == 'danger' %}bg-red-50 border-red-500{% elif alert.type == 'warning' %}bg-yellow-50 border-yellow-500{% else %}bg-blue-50 border-blue-500{% endif %}">
+            <div class="flex items-start gap-3">
+                <div class="flex-shrink-0 mt-0.5">
+                    {% if alert.type == 'danger' %}
+                    <svg class="w-5 h-5 text-red-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zM8.707 7.293a1 1 0 00-1.414 1.414L8.586 10l-1.293 1.293a1 1 0 101.414 1.414L10 11.414l1.293 1.293a1 1 0 001.414-1.414L11.414 10l1.293-1.293a1 1 0 00-1.414-1.414L10 8.586 8.707 7.293z" clip-rule="evenodd"/></svg>
+                    {% elif alert.type == 'warning' %}
+                    <svg class="w-5 h-5 text-yellow-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M8.257 3.099c.765-1.36 2.722-1.36 3.486 0l5.58 9.92c.75 1.334-.213 2.98-1.742 2.98H4.42c-1.53 0-2.493-1.646-1.743-2.98l5.58-9.92zM11 13a1 1 0 11-2 0 1 1 0 012 0zm-1-8a1 1 0 00-1 1v3a1 1 0 002 0V6a1 1 0 00-1-1z" clip-rule="evenodd"/></svg>
+                    {% else %}
+                    <svg class="w-5 h-5 text-blue-500" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M18 10a8 8 0 11-16 0 8 8 0 0116 0zm-7-4a1 1 0 11-2 0 1 1 0 012 0zM9 9a1 1 0 000 2v3a1 1 0 001 1h1a1 1 0 100-2v-3a1 1 0 00-1-1H9z" clip-rule="evenodd"/></svg>
+                    {% endif %}
+                </div>
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-medium {% if alert.type == 'danger' %}text-red-800{% elif alert.type == 'warning' %}text-yellow-800{% else %}text-blue-800{% endif %}">{{ alert.title }}</p>
+                    <p class="text-sm {% if alert.type == 'danger' %}text-red-700{% elif alert.type == 'warning' %}text-yellow-700{% else %}text-blue-700{% endif %} mt-0.5">{{ alert.message }}</p>
+                </div>
+                <div class="flex-shrink-0">
+                    <a href="{{ alert.action_url }}" class="px-3 py-1.5 text-xs font-medium {% if alert.type == 'danger' %}bg-red-100 text-red-700 hover:bg-red-200{% elif alert.type == 'warning' %}bg-yellow-100 text-yellow-700 hover:bg-yellow-200{% else %}bg-blue-100 text-blue-700 hover:bg-blue-200{% endif %} rounded-md transition-colors">
+                        {{ alert.action_label }}
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    {% endif %}
+
+    <!-- Stats Cards Grid -->
+    <div id="stats-cards" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <!-- Email Stats -->
+        <div class="bg-white rounded-xl border border-neutral-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-neutral-500">Sent (30d)</p>
+                    <p class="text-3xl font-bold text-neutral-900 mt-1">{{ email_metrics.sent_30d }}</p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+                </div>
+            </div>
+            <div class="mt-4 pt-4 border-t border-neutral-100 grid grid-cols-2 gap-4">
+                <div>
+                    <p class="text-xs font-medium text-neutral-500">Reply Rate</p>
+                    <p class="text-xl font-bold text-green-600 mt-1">{{ email_metrics.reply_rate }}%</p>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-neutral-500">Bounce Rate</p>
+                    <p class="text-xl font-bold {% if email_metrics.bounce_rate > 5 %}text-red-600{% else %}text-neutral-600{% endif %} mt-1">{{ email_metrics.bounce_rate }}%</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Pipeline Value -->
+        <div class="bg-white rounded-xl border border-neutral-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-neutral-500">Pipeline Value</p>
+                    <p class="text-3xl font-bold text-neutral-900 mt-1">€{{ "{:,.0f}".format(quick_stats.total_pipeline_value) }}</p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+            </div>
+            <div class="mt-4 pt-4 border-t border-neutral-100 grid grid-cols-5 gap-2 text-center">
+                {% for stage, value in pipeline_value.items() %}
+                <div class="p-2 rounded-lg {% if value > 0 %}bg-primary-50{% else %}bg-neutral-50{% endif %}">
+                    <p class="text-xs font-medium text-neutral-500">{{ stage.replace('_', ' ').title() }}</p>
+                    <p class="text-sm font-bold {% if value > 0 %}text-primary-600{% else %}text-neutral-400{% endif %}">€{{ "{:,.0f}".format(value) }}</p>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Revenue This Month -->
+        <div class="bg-white rounded-xl border border-neutral-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-neutral-500">Revenue This Month</p>
+                    <p class="text-3xl font-bold text-neutral-900 mt-1">€{{ "{:,.0f}".format(revenue.this_month) }}</p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+            </div>
+            <div class="mt-4 pt-4 border-t border-neutral-100 grid grid-cols-2 gap-4">
+                <div>
+                    <p class="text-xs font-medium text-neutral-500">vs Last Month</p>
+                    <p class="text-xl font-bold {% if revenue.growth_pct >= 0 %}text-green-600{% else %}text-red-600{% endif %} mt-1">{{ "%+.1f"|format(revenue.growth_pct) }}%</p>
+                </div>
+                <div>
+                    <p class="text-xs font-medium text-neutral-500">MRR (Retainers)</p>
+                    <p class="text-xl font-bold text-blue-600 mt-1">€{{ "{:,.0f}".format(revenue.mrr) }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="bg-white rounded-xl border border-neutral-200 p-5 shadow-sm">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-sm font-medium text-neutral-500">Quick Actions</p>
+                    <p class="text-3xl font-bold text-neutral-900 mt-1">{{ quick_stats.tasks_today + quick_stats.active_projects + quick_stats.pending_deals }}</p>
+                </div>
+                <div class="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center">
+                    <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                </div>
+            </div>
+            <div class="mt-4 pt-4 border-t border-neutral-100 grid grid-cols-3 gap-4">
+                <a href="/tasks?due_soon=true" class="text-center p-3 rounded-lg hover:bg-neutral-50 transition-colors">
+                    <p class="text-xs font-medium text-neutral-500">Tasks Today</p>
+                    <p class="text-2xl font-bold text-neutral-900 mt-1">{{ quick_stats.tasks_today }}</p>
+                </a>
+                <a href="/projects" class="text-center p-3 rounded-lg hover:bg-neutral-50 transition-colors">
+                    <p class="text-xs font-medium text-neutral-500">Active Projects</p>
+                    <p class="text-2xl font-bold text-neutral-900 mt-1">{{ quick_stats.active_projects }}</p>
+                </a>
+                <a href="/deals" class="text-center p-3 rounded-lg hover:bg-neutral-50 transition-colors">
+                    <p class="text-xs font-medium text-neutral-500">Pending Deals</p>
+                    <p class="text-2xl font-bold text-neutral-900 mt-1">{{ quick_stats.pending_deals }}</p>
+                </a>
+            </div>
+        </div>
+    </div>
+
+    <!-- Funnel Visualization -->
+    <div class="bg-white rounded-xl border border-neutral-200 p-5 shadow-sm">
+        <h2 class="text-lg font-semibold text-neutral-900 mb-4">Lead Funnel</h2>
+        <div class="overflow-x-auto">
+            <div class="flex items-end gap-2 min-w-max" style="min-width: 600px;">
+                {% set funnel_steps = [
+                    ('scraped', 'Scraped'),
+                    ('qualified', 'Qualified'),
+                    ('contacted', 'Contacted'),
+                    ('replied', 'Replied'),
+                    ('interested', 'Interested'),
+                    ('call_scheduled', 'Call Scheduled'),
+                    ('proposal_sent', 'Proposal Sent'),
+                    ('won', 'Won')
+                ] %}
+                {% set max_val = funnel|map(attribute='1')|map('int')|max if funnel else 1 %}
+                {% for key, label in funnel_steps %}
+                {% set val = funnel[key] %}
+                {% set pct = (val / max_val * 100) if max_val > 0 else 0 %}
+                <div class="flex flex-col items-center gap-2 w-28" title="{{ label }}: {{ val }}">
+                    <div class="w-full bg-neutral-100 rounded-full h-32 relative" style="height: 128px;">
+                        <div class="absolute bottom-0 left-0 right-0 bg-primary-600 rounded-t-none rounded-b-full transition-all duration-500" style="height: {{ pct }}%;"></div>
+                    </div>
+                    <div class="text-center w-full">
+                        <p class="text-2xl font-bold text-neutral-900">{{ val }}</p>
+                        <p class="text-xs text-neutral-500 whitespace-nowrap">{{ label.replace('_', ' ') }}</p>
+                    </div>
+                </div>
+                {% if not loop.last %}
+                <div class="flex items-end h-32">
+                    <svg class="w-4 h-8 text-neutral-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/></svg>
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Pipeline Detail + Revenue Detail -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+        <!-- Pipeline by Stage -->
+        <div class="bg-white rounded-xl border border-neutral-200 p-5 shadow-sm">
+            <h2 class="text-lg font-semibold text-neutral-900 mb-4">Pipeline by Stage</h2>
+            <div class="space-y-3">
+                {% for stage, value in pipeline_value.items() %}
+                {% set count = pipeline_counts[stage] %}
+                <div class="flex items-center gap-4 p-3 rounded-lg {% if value > 0 %}bg-primary-50{% else %}bg-neutral-50{% endif %}">
+                    <div class="w-8 h-8 rounded-full flex items-center justify-center {% if value > 0 %}bg-primary-100 text-primary-600{% else %}bg-neutral-100 text-neutral-400{% endif %}">
+                        {% if stage == 'won' %}
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" clip-rule="evenodd"/></svg>
+                        {% elif stage == 'lost' %}
+                        <svg class="w-5 h-5" fill="currentColor" viewBox="0 0 20 20"><path fill-rule="evenodd" d="M4.293 4.293a1 1 0 011.414 0L10 8.586l4.293-4.293a1 1 0 111.414 1.414L11.414 10l4.293 4.293a1 1 0 01-1.414 1.414L10 11.414l-4.293 4.293a1 1 0 01-1.414-1.414L8.586 10 4.293 5.707a1 1 0 010-1.414z" clip-rule="evenodd"/></svg>
+                        {% elif stage == 'proposal_sent' %}
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+                        {% elif stage == 'call_scheduled' %}
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                        {% else %}
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"/></svg>
+                        {% endif %}
+                    </div>
+                    <div class="flex-1">
+                        <p class="font-medium text-neutral-900">{{ stage.replace('_', ' ').title() }}</p>
+                        <p class="text-sm text-neutral-500">{{ count }} deals</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-bold {% if value > 0 %}text-primary-600{% else %}text-neutral-400{% endif %}">€{{ "{:,.0f}".format(value) }}</p>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Revenue Breakdown -->
+        <div class="bg-white rounded-xl border border-neutral-200 p-5 shadow-sm">
+            <h2 class="text-lg font-semibold text-neutral-900 mb-4">Revenue Breakdown</h2>
+            <div class="space-y-3">
+                <div class="flex items-center justify-between p-3 rounded-lg bg-emerald-50">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-emerald-100 flex items-center justify-center">
+                            <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1"/></svg>
+                        </div>
+                        <div>
+                            <p class="font-medium text-emerald-800">This Month</p>
+                            <p class="text-sm text-emerald-600">Project payments received</p>
+                        </div>
+                    </div>
+                    <p class="text-2xl font-bold text-emerald-700">€{{ "{:,.0f}".format(revenue.this_month) }}</p>
+                </div>
+                <div class="flex items-center justify-between p-3 rounded-lg bg-blue-50">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-blue-100 flex items-center justify-center">
+                            <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1"/></svg>
+                        </div>
+                        <div>
+                            <p class="font-medium text-blue-800">Monthly Recurring</p>
+                            <p class="text-sm text-blue-600">Active retainers</p>
+                        </div>
+                    </div>
+                    <p class="text-2xl font-bold text-blue-700">€{{ "{:,.0f}".format(revenue.mrr) }}</p>
+                </div>
+                <div class="flex items-center justify-between p-3 rounded-lg bg-purple-50">
+                    <div class="flex items-center gap-3">
+                        <div class="w-8 h-8 rounded-full bg-purple-100 flex items-center justify-center">
+                            <svg class="w-5 h-5 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7h8m0 0v8m0-8l-8 8-4-4-6 6"/></svg>
+                        </div>
+                        <div>
+                            <p class="font-medium text-purple-800">Projected Monthly</p>
+                            <p class="text-sm text-purple-600">MRR + Pipeline weighted</p>
+                        </div>
+                    </div>
+                    <p class="text-2xl font-bold text-purple-700">€{{ "{:,.0f}".format(revenue.mrr + (quick_stats.total_pipeline_value * 0.15)) }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Overdue Items Summary -->
+    <div class="bg-white rounded-xl border border-neutral-200 p-5 shadow-sm">
+        <h2 class="text-lg font-semibold text-neutral-900 mb-4">Items Needing Attention</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+            <a href="/tasks?overdue_only=true" class="p-4 rounded-lg {% if quick_stats.tasks_today > 0 %}bg-red-50 border border-red-200{% else %}bg-neutral-50 border border-neutral-200{% endif %} hover:shadow-md transition-shadow">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg {% if quick_stats.tasks_today > 0 %}bg-red-100{% else %}bg-neutral-100{% endif %} flex items-center justify-center">
+                        <svg class="w-5 h-5 {% if quick_stats.tasks_today > 0 %}text-red-600{% else %}text-neutral-400{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-sm font-medium text-neutral-500">Overdue Tasks</p>
+                        <p class="text-2xl font-bold {% if quick_stats.tasks_today > 0 %}text-red-600{% else %}text-neutral-900{% endif %}">{{ quick_stats.tasks_today }}</p>
+                    </div>
+                </div>
+            </a>
+            <a href="/payments?status=overdue" class="p-4 rounded-lg {% if overdue_payments > 0 %}bg-red-50 border border-red-200{% else %}bg-neutral-50 border border-neutral-200{% endif %} hover:shadow-md transition-shadow">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg {% if overdue_payments > 0 %}bg-red-100{% else %}bg-neutral-100{% endif %} flex items-center justify-center">
+                        <svg class="w-5 h-5 {% if overdue_payments > 0 %}text-red-600{% else %}text-neutral-400{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-sm font-medium text-neutral-500">Overdue Payments</p>
+                        <p class="text-2xl font-bold {% if overdue_payments > 0 %}text-red-600{% else %}text-neutral-900{% endif %}">{{ overdue_payments or 0 }}</p>
+                    </div>
+                </div>
+            </a>
+            <a href="/retainers" class="p-4 rounded-lg {% if upcoming_renewals > 0 %}bg-yellow-50 border border-yellow-200{% else %}bg-neutral-50 border border-neutral-200{% endif %} hover:shadow-md transition-shadow">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg {% if upcoming_renewals > 0 %}bg-yellow-100{% else %}bg-neutral-100{% endif %} flex items-center justify-center">
+                        <svg class="w-5 h-5 {% if upcoming_renewals > 0 %}text-yellow-600{% else %}text-neutral-400{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-sm font-medium text-neutral-500">Retainer Renewals (14d)</p>
+                        <p class="text-2xl font-bold {% if upcoming_renewals > 0 %}text-yellow-600{% else %}text-neutral-900{% endif %}">{{ upcoming_renewals or 0 }}</p>
+                    </div>
+                </div>
+            </a>
+            <a href="/approval" class="p-4 rounded-lg {% if pending_approval > 10 %}bg-blue-50 border border-blue-200{% else %}bg-neutral-50 border border-neutral-200{% endif %} hover:shadow-md transition-shadow">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg {% if pending_approval > 10 %}bg-blue-100{% else %}bg-neutral-100{% endif %} flex items-center justify-center">
+                        <svg class="w-5 h-5 {% if pending_approval > 10 %}text-blue-600{% else %}text-neutral-400{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    </div>
+                    <div>
+                        <p class="text-sm font-medium text-neutral-500">Awaiting Approval</p>
+                        <p class="text-2xl font-bold {% if pending_approval > 10 %}text-blue-600{% else %}text-neutral-900{% endif %}">{{ pending_approval or 0 }}</p>
+                    </div>
+                </div>
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,119 @@
+{# Tasks table partial for HTMX updates #}
+<div class="bg-white rounded-lg border border-neutral-200 overflow-hidden">
+    <div class="overflow-x-auto">
+        <table class="data-table w-full">
+            <thead>
+                <tr>
+                    <th class="w-8"></th>
+                    <th>Title</th>
+                    <th class="hidden md:table-cell">Type</th>
+                    <th class="hidden md:table-cell">Priority</th>
+                    <th class="hidden md:table-cell">Related To</th>
+                    <th class="hidden lg:table-cell">Due Date</th>
+                    <th>Status</th>
+                    <th class="w-24">Actions</th>
+                </tr>
+            </thead>
+            <tbody>
+                {% for task in tasks %}
+                <tr class="{% if task.due_date and task.due_date < now and task.status.value in ['pending', 'in_progress'] %}bg-red-50{% endif %}">
+                    <td>
+                        <input type="checkbox"
+                               {% if task.status.value == 'done' %}checked disabled{% endif %}
+                               hx-post="/tasks/{{ task.task_id }}/update-status"
+                               hx-target="closest tr"
+                               hx-swap="outerHTML"
+                               hx-vals='js:{"status": this.checked ? "done" : "pending"}'
+                               class="w-4 h-4 text-primary-600 border-neutral-300 rounded focus:ring-primary-500 cursor-pointer">
+                    </td>
+                    <td class="max-w-md">
+                        <a href="/tasks/{{ task.task_id }}" class="font-medium text-neutral-900 hover:text-primary-600 truncate block pr-2">
+                            {{ task.title }}
+                        </a>
+                        {% if task.description %}
+                        <p class="text-xs text-neutral-500 truncate mt-0.5">{{ task.description }}</p>
+                        {% endif %}
+                    </td>
+                    <td class="hidden md:table-cell">
+                        <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full
+                            {% if task.task_type.value == 'manual' %}bg-neutral-100 text-neutral-700
+                            {% elif task.task_type.value == 'reply_followup' %}bg-rose-100 text-rose-700
+                            {% elif task.task_type.value == 'proposal_sent' %}bg-blue-100 text-blue-700
+                            {% elif task.task_type.value == 'payment_overdue' %}bg-red-100 text-red-700
+                            {% elif task.task_type.value == 'retainer_renewal' %}bg-amber-100 text-amber-700
+                            {% else %}bg-neutral-100 text-neutral-700{% endif %}">
+                            {{ task.task_type.value.replace('_', ' ').title() }}
+                        </span>
+                    </td>
+                    <td class="hidden md:table-cell">
+                        <span class="inline-flex px-2 py-0.5 text-xs font-medium rounded-full
+                            {% if task.priority.value == 'urgent' %}bg-red-100 text-red-700
+                            {% elif task.priority.value == 'high' %}bg-orange-100 text-orange-700
+                            {% elif task.priority.value == 'medium' %}bg-amber-100 text-amber-700
+                            {% else %}bg-green-100 text-green-700{% endif %}">
+                            {{ task.priority.value.title() }}
+                        </span>
+                    </td>
+                    <td class="hidden md:table-cell">
+                        {% if task.related_type and task.related_id %}
+                        {% if task.related_type == 'project' and task.project %}
+                        <a href="/projects/{{ task.project.project_id }}" class="text-primary-600 hover:underline text-sm">
+                            {{ task.project.name[:40] }}{% if task.project.name|length > 40 %}...{% endif %}
+                        </a>
+                        {% elif task.related_type == 'deal' and task.deal %}
+                        <a href="/deals/{{ task.deal.deal_id }}" class="text-primary-600 hover:underline text-sm">
+                            Deal {{ task.deal.deal_id[:8] }}
+                        </a>
+                        {% elif task.related_type == 'company' %}
+                        <span class="text-sm text-neutral-600">Company {{ task.related_id[:8] }}</span>
+                        {% else %}
+                        <span class="text-sm text-neutral-600">{{ task.related_type }}: {{ task.related_id[:8] }}</span>
+                        {% endif %}
+                        {% else %}
+                        <span class="text-neutral-400 text-sm">—</span>
+                        {% endif %}
+                    </td>
+                    <td class="hidden lg:table-cell">
+                        {% if task.due_date %}
+                        <span class="{% if task.due_date < now and task.status.value in ['pending', 'in_progress'] %}text-red-600 font-medium{% elif task.due_date <= now + timedelta(days=3) and task.status.value in ['pending', 'in_progress'] %}text-amber-600{% else %}text-neutral-600{% endif %} text-sm">
+                            {{ task.due_date.strftime('%d/%m/%Y') }}
+                            {% if task.due_date < now and task.status.value in ['pending', 'in_progress'] %}
+                            <span class="ml-1 text-xs text-red-600 font-medium">Overdue</span>
+                            {% elif task.due_date <= now + timedelta(days=3) and task.status.value in ['pending', 'in_progress'] %}
+                            <span class="ml-1 text-xs text-amber-600 font-medium">Soon</span>
+                            {% endif %}
+                        </span>
+                        {% else %}
+                        <span class="text-neutral-400 text-sm">No due date</span>
+                        {% endif %}
+                    </td>
+                    <td>
+                        <div id="task-status-{{ task.task_id }}">
+                            {% include "tasks/_status_badge.html" with context task=task %}
+                        </div>
+                    </td>
+                    <td>
+                        <div class="flex items-center gap-1">
+                            <a href="/tasks/{{ task.task_id }}" class="text-primary-600 hover:underline text-xs px-2 py-1 rounded">View</a>
+                            <form hx-post="/tasks/{{ task.task_id }}/delete"
+                                  hx-target="closest tr"
+                                  hx-swap="outerHTML"
+                                  hx-confirm="Delete this task?"
+                                  class="inline">
+                                <button type="submit" class="text-red-600 hover:underline text-xs px-2 py-1 rounded">Delete</button>
+                            </form>
+                        </div>
+                    </td>
+                </tr>
+                {% else %}
+                <tr>
+                    <td colspan="8" class="text-center py-12 text-neutral-500">
+                        <svg class="w-12 h-12 mx-auto text-neutral-300 mb-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                        No tasks found
+                    </td>
+                </tr>
+                {% endfor %}
+            </tbody>
+        </table>
+    </div>
+</div>

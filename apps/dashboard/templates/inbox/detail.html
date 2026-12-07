@@ -1,0 +1,338 @@
+{% extends "base.html" %}
+
+{% block title %}{{ message.subject or 'Messaggio' }} - Inbox{% endblock %}
+
+{% block content %}
+<div class="container mx-auto px-4 py-8">
+    <!-- Header -->
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between mb-6 gap-4">
+        <div>
+            <a href="{{ url_for('inbox_list') }}" class="text-blue-600 hover:underline text-sm mb-2 inline-block">← Torna all'Inbox</a>
+            <h1 class="text-2xl font-bold text-gray-900">{{ message.subject or '(nessun oggetto)' }}</h1>
+        </div>
+        <div class="flex gap-2">
+            {% if not message.handled %}
+            <button
+                hx-post="{{ url_for('mark_handled', inbound_id=message.inbound_id) }}"
+                hx-target="#status-badge"
+                hx-swap="outerHTML"
+                class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition"
+            >
+                ✅ Segna come gestito
+            </button>
+            {% endif %}
+        </div>
+    </div>
+
+    <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        <!-- Main Content -->
+        <div class="lg:col-span-2 space-y-6">
+            <!-- Message Header Card -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <div class="flex flex-wrap items-center gap-4 mb-4">
+                    <div class="flex-1 min-w-[200px]">
+                        <label class="text-xs font-medium text-gray-500 uppercase tracking-wider">Da</label>
+                        <div class="text-sm text-gray-900">{{ message.from_email }}</div>
+                        {% if message.from_name %}
+                        <div class="text-xs text-gray-500">{{ message.from_name }}</div>
+                        {% endif %}
+                    </div>
+                    <div class="flex-1 min-w-[200px]">
+                        <label class="text-xs font-medium text-gray-500 uppercase tracking-wider">Data</label>
+                        <div class="text-sm text-gray-900">{{ message.received_at.strftime('%d/%m/%Y %H:%M') }} UTC</div>
+                    </div>
+                    <div class="flex-1 min-w-[150px]">
+                        <label class="text-xs font-medium text-gray-500 uppercase tracking-wider">Message-ID</label>
+                        <div class="text-xs text-gray-500 font-mono truncate">{{ message.message_id }}</div>
+                    </div>
+                </div>
+
+                <div class="border-t border-gray-200 pt-4">
+                    <label class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2 block">Corpo del messaggio (IT)</label>
+                    <div class="bg-gray-50 rounded-lg p-4 whitespace-pre-wrap text-sm text-gray-900 font-mono max-h-96 overflow-y-auto">
+{{ message.body_text or '(vuoto)' }}
+                    </div>
+                </div>
+
+                {% if message.body_en %}
+                <div class="border-t border-gray-200 pt-4 mt-4">
+                    <label class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-2 block">Corpo del messaggio (EN)</label>
+                    <div class="bg-blue-50 rounded-lg p-4 whitespace-pre-wrap text-sm text-gray-900 font-mono max-h-96 overflow-y-auto">
+{{ message.body_en }}
+                    </div>
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Classification & Suggested Reply -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg font-semibold text-gray-900">🤖 Analisi Automatica</h2>
+                    {% set cls = message.classification %}
+                    {% set badge_class = {
+                        'interested': 'bg-green-100 text-green-800',
+                        'question': 'bg-blue-100 text-blue-800',
+                        'not_interested': 'bg-red-100 text-red-800',
+                        'out_of_office': 'bg-yellow-100 text-yellow-800',
+                        'unsubscribe': 'bg-gray-100 text-gray-800',
+                        'bounce': 'bg-orange-100 text-orange-800',
+                        'other': 'bg-purple-100 text-purple-800',
+                    }.get(cls, 'bg-gray-100 text-gray-800') %}
+                    <span id="status-badge" class="inline-flex items-center px-3 py-1 text-sm font-medium rounded-full {{ badge_class }}">
+                        {% if cls == 'interested' %}🔥
+                        {% elif cls == 'question' %}❓
+                        {% elif cls == 'not_interested' %}❌
+                        {% elif cls == 'out_of_office' %}🏖️
+                        {% elif cls == 'unsubscribe' %}🚫
+                        {% elif cls == 'bounce' %}📉
+                        {% else %}❓
+                        {% endif %}
+                        {{ cls|replace('_', ' ')|title }}
+                        {% if message.classification_confidence %}
+                        <span class="ml-2 text-xs opacity-80">{{ message.classification_confidence }}% confidence</span>
+                        {% endif %}
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1 block">Reasoning</label>
+                        <p class="text-sm text-gray-700 bg-gray-50 p-3 rounded-lg">{{ message.classification_reasoning or 'N/A' }}</p>
+                    </div>
+                    <div>
+                        <label class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1 block">Extracted Info</label>
+                        <pre class="text-xs text-gray-700 bg-gray-50 p-3 rounded-lg overflow-x-auto">{{ message.extracted_info | tojson(indent=2) if message.extracted_info else '{}' }}</pre>
+                    </div>
+                </div>
+
+                {% if message.suggested_reply_it or message.suggested_reply_en %}
+                <div class="border-t border-gray-200 pt-4 mt-4">
+                    <h3 class="text-md font-medium text-gray-900 mb-3">💡 Risposte Suggerite</h3>
+
+                    {% if message.suggested_reply_it %}
+                    <div class="mb-4">
+                        <label class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1 block">Italiano</label>
+                        <div class="bg-green-50 border border-green-200 rounded-lg p-4">
+                            <pre class="text-sm text-gray-900 whitespace-pre-wrap">{{ message.suggested_reply_it }}</pre>
+                        </div>
+                    </div>
+                    {% endif %}
+
+                    {% if message.suggested_reply_en %}
+                    <div>
+                        <label class="text-xs font-medium text-gray-500 uppercase tracking-wider mb-1 block">English</label>
+                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                            <pre class="text-sm text-gray-900 whitespace-pre-wrap">{{ message.suggested_reply_en }}</pre>
+                        </div>
+                    </div>
+                    {% endif %}
+                </div>
+                {% endif %}
+            </div>
+
+            <!-- Reply Composer -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <h2 class="text-lg font-semibold text-gray-900 mb-4">✍️ Componi Risposta</h2>
+
+                <form id="reply-form" class="space-y-4">
+                    <input type="hidden" name="inbound_id" value="{{ message.inbound_id }}">
+
+                    <div>
+                        <label for="reply_subject" class="block text-sm font-medium text-gray-700 mb-1">Oggetto</label>
+                        <input
+                            type="text"
+                            id="reply_subject"
+                            name="reply_subject"
+                            value="Re: {{ message.subject or '' }}"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent"
+                        >
+                    </div>
+
+                    <div>
+                        <label for="reply_body" class="block text-sm font-medium text-gray-700 mb-1">Corpo (Italiano)</label>
+                        <textarea
+                            id="reply_body"
+                            name="reply_body"
+                            rows="12"
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-transparent font-mono text-sm"
+                            placeholder="Scrivi la tua risposta qui...">{{ message.suggested_reply_it or '' }}</textarea>
+                        <p class="mt-1 text-xs text-gray-500">Usa 'Lei' formale. Mantieni tono professionale.</p>
+                    </div>
+
+                    <div class="flex gap-3 pt-4 border-t border-gray-200">
+                        <button
+                            type="submit"
+                            hx-post="{{ url_for('send_reply', inbound_id=message.inbound_id) }}"
+                            hx-target="#reply-result"
+                            hx-swap="innerHTML"
+                            class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-medium"
+                        >
+                            📤 Invia Risposta
+                        </button>
+                        <button
+                            type="button"
+                            onclick="fillSuggested()"
+                            class="px-6 py-3 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200 transition font-medium"
+                        >
+                            💡 Usa Suggerimento
+                        </button>
+                    </div>
+
+                    <div id="reply-result" class="hidden"></div>
+                </form>
+            </div>
+        </div>
+
+        <!-- Sidebar -->
+        <div class="lg:col-span-1 space-y-6">
+            <!-- Company Info -->
+            {% if company %}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <h3 class="font-semibold text-gray-900 mb-4">🏢 Azienda</h3>
+                <a href="{{ url_for('company_detail', company_id=company.company_id) }}" class="font-medium text-blue-600 hover:underline">
+                    {{ company.business_name }}
+                </a>
+                <div class="text-sm text-gray-600 mt-1">{{ company.city }}, {{ company.province }}</div>
+                <div class="text-sm text-gray-600">{{ company.niche.value if company.niche else 'N/A' }}</div>
+
+                <div class="mt-4 pt-4 border-t border-gray-200 space-y-2 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Recensioni:</span>
+                        <span class="font-medium">{{ company.review_count or 0 }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Rating:</span>
+                        <span class="font-medium">{{ company.google_rating or 'N/A' }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Telefono:</span>
+                        <span class="font-medium">{{ company.phone or 'N/A' }}</span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Sito web:</span>
+                        <span class="font-medium">{{ 'Sì' if company.website_url else 'No' }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Contact Info -->
+            {% if contact %}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <h3 class="font-semibold text-gray-900 mb-4">👤 Contatto</h3>
+                <div class="text-sm text-gray-900">{{ contact.first_name }} {{ contact.last_name }}</div>
+                <div class="text-sm text-gray-600">{{ contact.role or 'N/A' }}</div>
+                <div class="text-sm text-gray-600">{{ contact.email }}</div>
+                {% if contact.phone_e164 %}
+                <div class="text-sm text-gray-600 mt-1">{{ contact.phone_e164 }}</div>
+                {% endif %}
+
+                <div class="mt-4 pt-4 border-t border-gray-200 space-y-2 text-xs">
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Unsubscribed:</span>
+                        <span class="font-medium {% if contact.unsubscribed %}text-red-600{% else %}text-green-600{% endif %}">
+                            {{ 'Sì' if contact.unsubscribed else 'No' }}
+                        </span>
+                    </div>
+                    <div class="flex justify-between">
+                        <span class="text-gray-500">Bounced:</span>
+                        <span class="font-medium {% if contact.bounced %}text-red-600{% else %}text-green-600{% endif %}">
+                            {{ 'Sì (' ~ contact.bounce_type ~ ')' if contact.bounced else 'No' }}
+                        </span>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Original Outbound Message -->
+            {% if outbound_msg %}
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <h3 class="font-semibold text-gray-900 mb-4">📤 Email Originale</h3>
+                <div class="text-sm">
+                    <div class="mb-2">
+                        <span class="text-gray-500">Oggetto: </span>
+                        <span class="text-gray-900">{{ outbound_msg.subject_it }}</span>
+                    </div>
+                    <div class="mb-2">
+                        <span class="text-gray-500">Step: </span>
+                        <span class="font-medium">{{ outbound_msg.sequence_step }}/3</span>
+                    </div>
+                    <div class="mb-2">
+                        <span class="text-gray-500">Variante: </span>
+                        <span class="font-medium">{{ outbound_msg.ab_variant or 'N/A' }}</span>
+                    </div>
+                    <div class="mb-2">
+                        <span class="text-gray-500">Stato: </span>
+                        {% set status_class = {
+                            'SENT': 'text-green-600',
+                            'DELIVERED': 'text-blue-600',
+                            'BOUNCED': 'text-red-600',
+                            'OPENED': 'text-purple-600',
+                            'CLICKED': 'text-indigo-600',
+                            'REPLIED': 'text-orange-600',
+                        }.get(outbound_msg.status.value, 'text-gray-600') %}
+                        <span class="font-medium {{ status_class }}">{{ outbound_msg.status.value }}</span>
+                    </div>
+                    <div class="mb-2">
+                        <span class="text-gray-500">Inviata: </span>
+                        <span>{{ outbound_msg.sent_at.strftime('%d/%m/%Y %H:%M') if outbound_msg.sent_at else 'N/A' }}</span>
+                    </div>
+                </div>
+            </div>
+            {% endif %}
+
+            <!-- Quick Actions -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <h3 class="font-semibold text-gray-900 mb-4">⚡ Azioni Rapide</h3>
+                <div class="space-y-2">
+                    <button
+                        onclick="fillSuggested()"
+                        class="w-full text-left px-4 py-2 bg-gray-50 hover:bg-gray-100 rounded-lg transition text-sm"
+                    >
+                        💡 Usa risposta suggerita
+                    </button>
+                    <a
+                        href="{{ url_for('company_detail', company_id=company.company_id) }}"
+                        class="w-full text-left px-4 py-2 bg-gray-50 hover:bg-gray-100 rounded-lg transition text-sm block text-center"
+                    >
+                        🏢 Vedi scheda azienda
+                    </a>
+                    {% if outbound_msg %}
+                    <a
+                        href="{{ url_for('outbound_detail', message_id=outbound_msg.message_id) }}"
+                        class="w-full text-left px-4 py-2 bg-gray-50 hover:bg-gray-100 rounded-lg transition text-sm block text-center"
+                    >
+                        📤 Vedi email originale
+                    </a>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function fillSuggested() {
+    const suggestedIt = `{{ message.suggested_reply_it | escapejs }}`;
+    const subject = `Re: {{ message.subject | escapejs }}`;
+
+    if (suggestedIt) {
+        document.getElementById('reply_body').value = suggestedIt;
+        document.getElementById('reply_subject').value = subject;
+    } else {
+        alert('Nessuna risposta suggerita disponibile');
+    }
+}
+
+// HTMX response handling
+document.getElementById('reply-form')?.addEventListener('htmx:afterRequest', function(evt) {
+    if (evt.detail.successful) {
+        const result = evt.detail.xhr.responseText;
+        if (result.includes('success')) {
+            alert('Risposta inviata con successo!');
+            document.getElementById('reply-form').reset();
+        }
+    }
+});
+</script>
+{% endblock %}

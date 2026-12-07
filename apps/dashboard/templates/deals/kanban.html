@@ -1,0 +1,160 @@
+{% extends "base.html" %}
+
+{% block title %}Deals Kanban - DaimoArc{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-neutral-50">
+    <!-- Header -->
+    <header class="bg-white border-b border-neutral-200 sticky top-0 z-40">
+        <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between h-16">
+                <div class="flex items-center gap-4">
+                    <a href="/" class="text-xl font-bold text-primary-600">DaimoArc</a>
+                    <nav class="hidden md:flex items-center gap-6">
+                        <a href="/" class="text-sm font-medium text-neutral-600 hover:text-primary-600">Dashboard</a>
+                        <a href="/leads" class="text-sm font-medium text-neutral-600 hover:text-primary-600">Leads</a>
+                        <a href="/deals" class="text-sm font-medium text-primary-600">Deals</a>
+                        <a href="/inbox" class="text-sm font-medium text-neutral-600 hover:text-primary-600">Inbox</a>
+                        <a href="/projects" class="text-sm font-medium text-neutral-600 hover:text-primary-600">Projects</a>
+                    </nav>
+                </div>
+                <div class="flex items-center gap-4">
+                    <span class="text-sm text-neutral-600">{{ user.name }}</span>
+                    <div class="w-8 h-8 rounded-full bg-primary-100 flex items-center justify-center text-primary-700 font-medium text-sm">
+                        {{ user.initials }}
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Kanban Board -->
+    <main class="max-w-full mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <!-- Board Header -->
+        <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 mb-6">
+            <div>
+                <h1 class="text-2xl font-bold text-neutral-900">Deals Pipeline</h1>
+                <p class="text-sm text-neutral-500 mt-1">Drag and drop deals between stages</p>
+            </div>
+            <div class="flex items-center gap-3">
+                <!-- Pipeline Value Summary -->
+                <div class="hidden sm:flex items-center gap-6 text-sm">
+                    {% for stage in stages %}
+                    <div class="flex items-center gap-1">
+                        <span class="font-medium text-neutral-600">{{ stage.replace('_', ' ').title() }}:</span>
+                        <span class="font-semibold text-primary-600">€{{ "{:,.0f}".format(pipeline_value.get(stage, 0)) }}</span>
+                        <span class="text-neutral-400">({{ counts.get(stage, 0) }})</span>
+                    </div>
+                    {% endfor %}
+                </div>
+                <a href="/deals/create" class="btn-primary inline-flex items-center gap-2 px-4 py-2 rounded-lg bg-primary-600 text-white text-sm font-medium hover:bg-primary-700 transition-colors">
+                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                    New Deal
+                </a>
+            </div>
+        </div>
+
+        <!-- Mobile Pipeline Value -->
+        <div class="sm:hidden mb-4 p-3 bg-white rounded-lg border border-neutral-200 overflow-x-auto">
+            <div class="flex items-center gap-4 whitespace-nowrap min-w-max">
+                {% for stage in stages %}
+                <div class="flex items-center gap-1 px-2">
+                    <span class="font-medium text-neutral-600 text-xs">{{ stage.replace('_', ' ').title() }}:</span>
+                    <span class="font-semibold text-primary-600 text-xs">€{{ "{:,.0f}".format(pipeline_value.get(stage, 0)) }}</span>
+                    <span class="text-neutral-400 text-xs">({{ counts.get(stage, 0) }})</span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Kanban Columns -->
+        <div class="flex gap-4 overflow-x-auto pb-4" hx-get="/deals/board" hx-trigger="load, dealUpdated from:body" hx-target="#kanban-board" hx-swap="innerHTML">
+            <div id="kanban-board" class="flex gap-4 min-w-max">
+                {% for stage in stages %}
+                <section class="kanban-column w-80 flex-shrink-0" data-stage="{{ stage }}">
+                    <!-- Column Header -->
+                    <div class="bg-white rounded-t-lg border border-neutral-200 border-b-0 p-3 flex items-center justify-between">
+                        <h2 class="font-semibold text-neutral-900 text-sm">{{ stage.replace('_', ' ').title() }}</h2>
+                        <div class="flex items-center gap-2">
+                            <span class="px-2 py-0.5 text-xs font-medium bg-neutral-100 text-neutral-600 rounded-full">{{ counts.get(stage, 0) }}</span>
+                            <span class="px-2 py-0.5 text-xs font-medium bg-primary-100 text-primary-600 rounded-full">€{{ "{:,.0f}".format(pipeline_value.get(stage, 0)) }}</span>
+                        </div>
+                    </div>
+
+                    <!-- Cards Container -->
+                    <div class="kanban-cards bg-neutral-50 rounded-b-lg border border-neutral-200 border-t-0 p-3 min-h-[400px] space-y-3"
+                         hx-on:drop="event.preventDefault(); const stage = event.currentTarget.closest('.kanban-column').dataset.stage; const dealId = event.dataTransfer.getData('text/plain'); htmx.ajax('POST', `/deals/${dealId}/update-stage`, {values: {stage: stage}, target: `#deal-${dealId}`, swap: 'outerHTML'})"
+                         hx-on:dragover="event.preventDefault()"
+                         ondrop="event.preventDefault(); const stage = event.currentTarget.closest('.kanban-column').dataset.stage; const dealId = event.dataTransfer.getData('text/plain'); htmx.ajax('POST', `/deals/${dealId}/update-stage`, {values: {stage: stage}, target: `#deal-${dealId}`, swap: 'outerHTML'})"
+                         ondragover="event.preventDefault()">
+                        {% for deal in deals_by_stage.get(stage, []) %}
+                        {% include "deals/_card.html" with context deal=deal %}
+                        {% endfor %}
+
+                        <!-- Empty state -->
+                        {% if not deals_by_stage.get(stage, []) %}
+                        <div class="text-center py-8 text-neutral-400 text-sm">
+                            <svg class="w-8 h-8 mx-auto mb-2 opacity-50" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+                            No deals
+                        </div>
+                        {% endif %}
+                    </div>
+                </section>
+                {% endfor %}
+            </div>
+        </div>
+    </main>
+</div>
+
+<style>
+.kanban-column {
+    min-height: 500px;
+}
+
+.kanban-cards {
+    min-height: 400px;
+}
+
+.deal-card {
+    transition: box-shadow 0.2s, transform 0.2s;
+}
+
+.deal-card:hover {
+    box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+    transform: translateY(-2px);
+}
+
+.deal-card.dragging {
+    opacity: 0.5;
+    transform: rotate(3deg);
+}
+
+[data-hx-swapping="true"] {
+    opacity: 0;
+    transition: opacity 0.1s;
+}
+</style>
+
+<script>
+// Drag and drop for deal cards
+document.addEventListener('DOMContentLoaded', () => {
+    document.querySelectorAll('.deal-card').forEach(card => {
+        card.setAttribute('draggable', 'true');
+        card.addEventListener('dragstart', (e) => {
+            e.dataTransfer.setData('text/plain', card.dataset.dealId);
+            card.classList.add('dragging');
+        });
+        card.addEventListener('dragend', (e) => {
+            card.classList.remove('dragging');
+        });
+    });
+});
+
+// Trigger board refresh after stage update
+document.body.addEventListener('htmx:afterSwap', (e) => {
+    if (e.detail.target.id?.startsWith('deal-')) {
+        document.body.dispatchEvent(new CustomEvent('dealUpdated'));
+    }
+});
+</script>
+{% endblock %}

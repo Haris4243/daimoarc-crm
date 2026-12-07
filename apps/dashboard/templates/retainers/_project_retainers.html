@@ -1,0 +1,76 @@
+{# Retainers partial for project detail page #}
+<div class="space-y-3 payments-section">
+    <!-- Add Retainer Form -->
+    <form hx-post="/retainers/project/{{ project_id }}/add"
+          hx-target="closest .payments-section"
+          hx-swap="outerHTML"
+          class="bg-neutral-50 rounded-lg p-4 space-y-3">
+        <h4 class="font-medium text-neutral-900">Add Retainer</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Service Type</label>
+                <input type="text" name="service_type" required class="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="e.g., SEO Maintenance">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Monthly Amount (€)</label>
+                <input type="number" name="monthly_amount_eur" step="0.01" min="0" required class="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Next Charge Date</label>
+                <input type="date" name="next_charge_date" required class="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Status</label>
+                <select name="status" class="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                    <option value="active">Active</option>
+                    <option value="paused">Paused</option>
+                    <option value="cancelled">Cancelled</option>
+                </select>
+            </div>
+        </div>
+        <div>
+            <label class="block text-xs font-medium text-neutral-500 mb-1">Notes</label>
+            <input type="text" name="notes" class="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="Optional">
+        </div>
+        <input type="hidden" name="company_id" value="{{ retainers[0].project.company_id if retainers and retainers[0].project else '' }}">
+        <button type="submit" class="btn-primary px-3 py-1.5 text-sm">Add Retainer</button>
+    </form>
+
+    <!-- Project MRR -->
+    <div class="bg-white rounded-lg border border-neutral-200 p-4">
+        <div class="flex items-center justify-between">
+            <span class="text-sm text-neutral-500">Project MRR</span>
+            <span class="text-2xl font-bold text-primary-600">€{{ "{:,.2f}".format(project_mrr) }}/mo</span>
+        </div>
+    </div>
+
+    <!-- Retainers List -->
+    <div class="space-y-2">
+        {% for retainer in retainers %}
+        <div class="bg-white rounded-lg border border-neutral-200 p-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex-1 min-w-[200px]">
+                <div class="flex items-center gap-2">
+                    <span class="font-medium text-sm text-neutral-900">{{ retainer.service_type }}</span>
+                    <span class="inline-flex px-1.5 py-0.5 text-xs font-medium rounded bg-amber-100 text-amber-800">
+                        €{{ "{:,.2f}".format(retainer.monthly_amount_eur) }}/mo
+                    </span>
+                </div>
+                <div class="flex items-center gap-3 mt-1 text-xs text-neutral-500">
+                    <span>Next: {{ retainer.next_charge_date.strftime('%d/%m/%Y') if retainer.next_charge_date else '—' }}</span>
+                    {% if retainer.next_charge_date and retainer.next_charge_date < now + timedelta(days=14) and retainer.status == RetainerStatus.ACTIVE %}
+                    <span class="text-amber-600 font-medium">Due Soon</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <div id="retainer-status-{{ retainer.retainer_id }}">
+                    {% include "retainers/_status_badge.html" %}
+                </div>
+                <a href="/retainers/{{ retainer.retainer_id }}" class="text-primary-600 hover:underline text-xs">View</a>
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center py-6 text-neutral-500 text-sm">No retainers yet. Add one above.</div>
+        {% endfor %}
+    </div>
+</div>

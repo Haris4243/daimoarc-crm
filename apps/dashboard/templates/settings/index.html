@@ -1,0 +1,72 @@
+{% extends "dashboard.html" %}
+
+{% block dashboard_content %}
+<div class="space-y-6">
+    <!-- Page Header -->
+    <div class="flex items-center justify-between">
+        <div>
+            <h1 class="text-2xl font-bold text-neutral-900">Settings</h1>
+            <p class="text-neutral-500 mt-1">Configure thresholds, caps, weights, keywords, and notifications</p>
+        </div>
+        <a href="/settings/audit" hx-get="/settings/audit" hx-target="#audit-modal" hx-swap="innerHTML" class="px-4 py-2 text-sm font-medium text-primary-600 hover:text-primary-700">
+            <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
+            Audit Log
+        </a>
+    </div>
+
+    <!-- Settings Form -->
+    <form hx-post="/settings" hx-target="#settings-feedback" hx-swap="innerHTML" class="space-y-6">
+        <div id="settings-feedback"></div>
+
+        {% for category, fields in grouped_settings.items() %}
+        <!-- Category Section -->
+        <div class="bg-white rounded-xl border border-neutral-200 shadow-sm overflow-hidden">
+            <div class="px-5 py-4 border-b border-neutral-200 bg-neutral-50">
+                <h2 class="text-lg font-semibold text-neutral-900">{{ category }}</h2>
+            </div>
+            <div class="p-5 space-y-5 divide-y divide-neutral-100">
+                {% for key, config in fields %}
+                <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4 p-4 rounded-lg hover:bg-neutral-50">
+                    <div class="flex-1 min-w-0">
+                        <label class="block">
+                            <p class="font-medium text-neutral-900">{{ config.label }}</p>
+                            <p class="text-sm text-neutral-500 mt-0.5">{{ config.description }}</p>
+                        </label>
+                    </div>
+                    <div class="flex items-center gap-3 flex-shrink-0">
+                        {% if config.type == "bool" %}
+                        <div class="relative">
+                            <input type="checkbox" name="{{ key }}" id="{{ key }}" class="peer h-5 w-5 cursor-pointer appearance-none rounded border border-neutral-300 bg-white checked:bg-primary-600 checked:border-primary-600 transition-colors" {% if config.value == "true" %}checked{% endif %}>
+                            <label for="{{ key }}" class="peer-checked:hidden absolute inset-0 flex items-center justify-center text-sm text-neutral-400">OFF</label>
+                            <label for="{{ key }}" class="hidden peer-checked:flex absolute inset-0 flex items-center justify-center text-sm text-white">ON</label>
+                        </div>
+                        {% elif config.type == "json" %}
+                        <textarea name="{{ key }}" rows="2" class="w-full sm:w-96 px-3 py-2 text-sm font-mono bg-neutral-50 border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent resize-none">{{ config.value }}</textarea>
+                        {% elif config.type == "password" %}
+                        <input type="password" name="{{ key }}" value="{{ config.value }}" class="w-full sm:w-96 px-3 py-2 text-sm bg-neutral-50 border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent" placeholder="••••••••">
+                        {% else %}
+                        <input type="text" name="{{ key }}" value="{{ config.value }}" class="w-full sm:w-96 px-3 py-2 text-sm bg-neutral-50 border border-neutral-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-primary-500 focus:border-transparent">
+                        {% endif %}
+                        <button type="button" hx-post="/settings/reset/{{ key }}" hx-target="#settings-feedback" hx-swap="innerHTML" class="px-3 py-1.5 text-xs font-medium text-neutral-600 hover:text-neutral-900 hover:bg-neutral-100 rounded transition-colors">
+                            Reset
+                        </button>
+                    </div>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+        {% endfor %}
+
+        <!-- Save Button -->
+        <div class="flex justify-end">
+            <button type="submit" class="px-6 py-3 text-base font-medium text-white bg-primary-600 rounded-lg hover:bg-primary-700 transition-colors">
+                <svg class="w-5 h-5 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
+                Save All Settings
+            </button>
+        </div>
+    </form>
+
+    <!-- Audit Log Modal Target -->
+    <div id="audit-modal"></div>
+</div>
+{% endblock %}

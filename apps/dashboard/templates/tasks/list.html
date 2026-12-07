@@ -1,0 +1,163 @@
+{% extends "base.html" %}
+
+{% block title %}Tasks - DaimoArc CRM{% endblock %}
+
+{% block content %}
+<div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-8">
+        <div>
+            <h1 class="text-2xl font-bold text-neutral-900">Tasks</h1>
+            <p class="text-neutral-500 mt-1">Manage tasks, reminders, and follow-ups</p>
+        </div>
+        <a href="/tasks/create" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">
+            <svg class="w-5 h-5 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+            New Task
+        </a>
+    </div>
+
+    <!-- Summary Cards -->
+    <div class="grid grid-cols-2 md:grid-cols-5 gap-4 mb-6">
+        <div class="bg-white rounded-lg border border-neutral-200 p-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-neutral-500 uppercase tracking-wide">Overdue</p>
+                    <p class="text-2xl font-bold text-red-600 mt-1">{{ summary.overdue or 0 }}</p>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-red-100 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white rounded-lg border border-neutral-200 p-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-neutral-500 uppercase tracking-wide">Due Soon</p>
+                    <p class="text-2xl font-bold text-amber-600 mt-1">{{ summary.due_soon or 0 }}</p>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-amber-100 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white rounded-lg border border-neutral-200 p-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-neutral-500 uppercase tracking-wide">Pending</p>
+                    <p class="text-2xl font-bold text-primary-600 mt-1">{{ summary.pending or 0 }}</p>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-primary-100 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-primary-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white rounded-lg border border-neutral-200 p-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-neutral-500 uppercase tracking-wide">In Progress</p>
+                    <p class="text-2xl font-bold text-blue-600 mt-1">{{ summary.in_progress or 0 }}</p>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                </div>
+            </div>
+        </div>
+        <div class="bg-white rounded-lg border border-neutral-200 p-4">
+            <div class="flex items-center justify-between">
+                <div>
+                    <p class="text-xs font-medium text-neutral-500 uppercase tracking-wide">Completed</p>
+                    <p class="text-2xl font-bold text-emerald-600 mt-1">{{ summary.done or 0 }}</p>
+                </div>
+                <div class="w-10 h-10 rounded-full bg-emerald-100 flex items-center justify-center">
+                    <svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Filters -->
+    <div class="bg-white rounded-lg border border-neutral-200 p-4 mb-6">
+        <form hx-get="/tasks" hx-target="#tasks-table-container" hx-swap="innerHTML" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Status</label>
+                <select name="status" class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                    <option value="">All Statuses</option>
+                    {% for s in statuses %}
+                    <option value="{{ s.value }}" {% if status_filter == s.value %}selected{% endif %}>
+                        {{ s.value.replace('_', ' ').title() }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Type</label>
+                <select name="task_type" class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                    <option value="">All Types</option>
+                    {% for t in task_types %}
+                    <option value="{{ t.value }}" {% if task_type_filter == t.value %}selected{% endif %}>
+                        {{ t.value.replace('_', ' ').title() }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Priority</label>
+                <select name="priority" class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                    <option value="">All Priorities</option>
+                    {% for p in priorities %}
+                    <option value="{{ p.value }}" {% if priority_filter == p.value %}selected{% endif %}>
+                        {{ p.value.title() }}
+                    </option>
+                    {% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Related To</label>
+                <select name="related_type" class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                    <option value="">All</option>
+                    <option value="project" {% if related_type_filter == 'project' %}selected{% endif %}>Project</option>
+                    <option value="deal" {% if related_type_filter == 'deal' %}selected{% endif %}>Deal</option>
+                    <option value="company" {% if related_type_filter == 'company' %}selected{% endif %}>Company</option>
+                </select>
+            </div>
+            <div class="flex items-end gap-2">
+                <button type="submit" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">Filter</button>
+                <a href="/tasks" class="btn-secondary px-4 py-2 rounded-lg text-sm font-medium">Clear</a>
+            </div>
+            <div class="flex items-end gap-2">
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" name="overdue_only" {% if overdue_only %}checked{% endif %} class="w-4 h-4 text-primary-600 border-neutral-300 rounded focus:ring-primary-500">
+                    <span class="text-sm text-neutral-700">Overdue only</span>
+                </label>
+                <label class="flex items-center gap-2 cursor-pointer">
+                    <input type="checkbox" name="due_soon" {% if due_soon %}checked{% endif %} class="w-4 h-4 text-primary-600 border-neutral-300 rounded focus:ring-primary-500">
+                    <span class="text-sm text-neutral-700">Due in 3 days</span>
+                </label>
+            </div>
+        </form>
+    </div>
+
+    <!-- Tasks Table -->
+    <div id="tasks-table-container">
+        {% include "tasks/_table.html" with context %}
+    </div>
+
+    <!-- Pagination -->
+    {% if total_pages > 1 %}
+    <div class="flex items-center justify-between mt-6">
+        <p class="text-sm text-neutral-500">
+            Showing {{ (page - 1) * per_page + 1 }} to {{ [page * per_page, total] | min }} of {{ total }} tasks
+        </p>
+        <nav class="flex items-center gap-2">
+            {% if page > 1 %}
+            <a href="/tasks?page={{ page - 1 }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if task_type_filter %}&task_type={{ task_type_filter }}{% endif %}{% if priority_filter %}&priority={{ priority_filter }}{% endif %}{% if related_type_filter %}&related_type={{ related_type_filter }}{% endif %}{% if overdue_only %}&overdue_only=true{% endif %}{% if due_soon %}&due_soon=true{% endif %}" class="btn-secondary px-3 py-1.5 text-sm">Previous</a>
+            {% endif %}
+            <span class="px-3 py-1.5 text-sm text-neutral-600">Page {{ page }} of {{ total_pages }}</span>
+            {% if page < total_pages %}
+            <a href="/tasks?page={{ page + 1 }}{% if status_filter %}&status={{ status_filter }}{% endif %}{% if task_type_filter %}&task_type={{ task_type_filter }}{% endif %}{% if priority_filter %}&priority={{ priority_filter }}{% endif %}{% if related_type_filter %}&related_type={{ related_type_filter }}{% endif %}{% if overdue_only %}&overdue_only=true{% endif %}{% if due_soon %}&due_soon=true{% endif %}" class="btn-secondary px-3 py-1.5 text-sm">Next</a>
+            {% endif %}
+        </nav>
+    </div>
+    {% endif %}
+</div>
+{% endblock %}

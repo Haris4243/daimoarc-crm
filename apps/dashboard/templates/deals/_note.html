@@ -1,0 +1,13 @@
+{# Note partial for deal timeline #}
+<div class="flex gap-3 pb-4 border-b border-neutral-100 last:border-0">
+    <div class="flex-shrink-0 w-8 h-8 rounded-full bg-neutral-100 flex items-center justify-center text-neutral-600 text-xs font-medium">
+        {{ note.user.initials if note.user else '?' }}
+    </div>
+    <div class="flex-1 min-w-0">
+        <div class="flex items-center gap-2 mb-1">
+            <span class="font-medium text-sm text-neutral-900">{{ note.user.full_name if note.user else 'Unknown' }}</span>
+            <span class="text-xs text-neutral-400">{{ note.created_at.strftime('%d/%m/%Y %H:%M') if note.created_at else '' }}</span>
+        </div>
+        <p class="text-sm text-neutral-700 whitespace-pre-wrap">{{ note.content }}</p>
+    </div>
+</div>

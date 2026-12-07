@@ -1,0 +1,283 @@
+<div class="p-6">
+    <!-- Header -->
+    <div class="flex items-start justify-between mb-6">
+        <div>
+            <h2 class="text-2xl font-bold text-gray-900">{{ company.business_name if company else 'Unknown' }}</h2>
+            <p class="text-gray-600 mt-1">{{ company.city if company else '' }} • Step {{ message.sequence_step }} • Variante {{ variant_label }}</p>
+        </div>
+        <button onclick="closeDetail()" class="text-gray-400 hover:text-gray-600 text-2xl leading-none">&times;</button>
+    </div>
+
+    <!-- QA Report -->
+    {% if qa_report %}
+    <div class="mb-6 p-4 rounded-lg {% if qa_report.passed %}bg-green-50 border border-green-200{% else %}bg-red-50 border border-red-200{% endif %}">
+        <div class="flex items-center justify-between">
+            <span class="font-medium {% if qa_report.passed %}text-green-800{% else %}text-red-800{% endif %}">
+                {% if qa_report.passed %}✅ QA Passato{% else %}❌ QA Fallito{% endif %}
+            </span>
+            <span class="text-sm text-gray-500">
+                {{ qa_report.body_word_count }} parole • {{ qa_report.subject_length }} caratteri oggetto
+            </span>
+        </div>
+        {% if qa_report.issues %}
+        <ul class="mt-2 text-sm text-red-700 space-y-1">
+            {% for issue in qa_report.issues %}
+            <li>• {{ issue }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+        {% if qa_report.warnings %}
+        <ul class="mt-2 text-sm text-amber-700 space-y-1">
+            {% for warning in qa_report.warnings %}
+            <li>⚠ {{ warning }}</li>
+            {% endfor %}
+        </ul>
+        {% endif %}
+    </div>
+    {% endif %}
+
+    <!-- Tabs -->
+    <div class="border-b border-gray-200 mb-6">
+        <nav class="flex space-x-8" aria-label="Tabs">
+            <button onclick="showTab('italian')" id="tab-italian" class="tab-btn py-3 px-1 border-b-2 font-medium text-sm border-blue-500 text-blue-600">Italiano</button>
+            <button onclick="showTab('english')" id="tab-english" class="tab-btn py-3 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700">English</button>
+            <button onclick="showTab('audit')" id="tab-audit" class="tab-btn py-3 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700">Audit Facts</button>
+            <button onclick="showTab('qa')" id="tab-qa" class="tab-btn py-3 px-1 border-b-2 font-medium text-sm border-transparent text-gray-500 hover:text-gray-700">QA Report</button>
+        </nav>
+    </div>
+
+    <!-- Italian Tab -->
+    <div id="panel-italian" class="tab-panel">
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Oggetto</label>
+                <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 font-medium text-gray-900">{{ message.subject_it }}</div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Corpo Email</label>
+                <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 whitespace-pre-wrap text-gray-900 leading-relaxed">{{ message.body_it }}</div>
+            </div>
+            {% if message.mockup_url %}
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Link Mockup</label>
+                <a href="{{ message.mockup_url }}" target="_blank" class="text-blue-600 hover:text-blue-800 text-sm underline break-all">{{ message.mockup_url }}</a>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- English Tab -->
+    <div id="panel-english" class="tab-panel hidden">
+        <div class="space-y-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Subject</label>
+                <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 font-medium text-gray-900">{{ message.subject_it }}</div>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Email Body</label>
+                <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 whitespace-pre-wrap text-gray-900 leading-relaxed">{{ message.body_en or '(Traduzione non disponibile)' }}</div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Audit Facts Tab -->
+    <div id="panel-audit" class="tab-panel hidden">
+        <div class="space-y-3">
+            {% for fact in audit_facts %}
+            <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                <p class="text-gray-900">{{ fact }}</p>
+            </div>
+            {% endfor %}
+            {% if company %}
+            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <h4 class="font-medium text-blue-800 mb-2">Dati Azienda Completi</h4>
+                <dl class="grid grid-cols-2 gap-2 text-sm">
+                    <dt class="text-gray-600">Ragione sociale:</dt>
+                    <dd class="font-medium">{{ company.business_name }}</dd>
+                    <dt class="text-gray-600">Città:</dt>
+                    <dd class="font-medium">{{ company.city }}</dd>
+                    <dt class="text-gray-600">Provincia:</dt>
+                    <dd class="font-medium">{{ company.province }}</dd>
+                    <dt class="text-gray-600">Nicchia:</dt>
+                    <dd class="font-medium">{{ company.niche.value if company.niche else 'N/A' }}</dd>
+                    <dt class="text-gray-600">Proprietario:</dt>
+                    <dd class="font-medium">{{ company.owner_name or 'N/A' }}</dd>
+                    <dt class="text-gray-600">Rating Google:</dt>
+                    <dd class="font-medium">{{ company.google_rating or 'N/A' }} ({{ company.google_review_count or 0 }} recensioni)</dd>
+                    <dt class="text-gray-600">Stato Sito:</dt>
+                    <dd class="font-medium">{{ company.website_status.value if company.website_status else 'N/A' }}</dd>
+                    <dt class="text-gray-600">Telefono:</dt>
+                    <dd class="font-medium">{{ company.phone_e164 or 'N/A' }}</dd>
+                    <dt class="text-gray-600">Sito Web:</dt>
+                    <dd class="font-medium">{{ company.website_url or 'N/A' }}</dd>
+                </dl>
+            </div>
+            {% endif %}
+        </div>
+    </div>
+
+    <!-- QA Report Tab -->
+    <div id="panel-qa" class="tab-panel hidden">
+        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+            <pre class="text-sm text-gray-900">{{ qa_report | tojson(indent=2) }}</pre>
+        </div>
+    </div>
+
+    <!-- Variant Info -->
+    {% if variant_details %}
+    <div class="mt-6 p-4 bg-gray-50 border border-gray-200 rounded-lg">
+        <h4 class="font-medium text-gray-900 mb-3">Dettagli Variante ({{ variant_label }})</h4>
+        <dl class="grid grid-cols-2 gap-2 text-sm">
+            <dt class="text-gray-600">Subject Template:</dt>
+            <dd class="font-medium">{{ variant_details.subject_template or 'Default' }}</dd>
+            <dt class="text-gray-600">Opener Style:</dt>
+            <dd class="font-medium">{{ variant_details.opener_style or 'Default' }}</dd>
+            <dt class="text-gray-600">CTA Style:</dt>
+            <dd class="font-medium">{{ variant_details.cta_style or 'Default' }}</dd>
+            <dt class="text-gray-600">Sends:</dt>
+            <dd class="font-medium">{{ variant_details.sends }}</dd>
+            <dt class="text-gray-600">Replies:</dt>
+            <dd class="font-medium">{{ variant_details.replies }}</dd>
+            <dt class="text-gray-600">Positive Replies:</dt>
+            <dd class="font-medium">{{ variant_details.positive_replies }}</dd>
+        </dl>
+    </div>
+    {% endif %}
+
+    <!-- Actions -->
+    <div class="mt-6 flex flex-wrap gap-3 border-t border-gray-200 pt-6">
+        <form hx-post="/approval/queue/{{ message.message_id }}/approve"
+              hx-target="#detail-{{ message.message_id }}"
+              hx-swap="outerHTML"
+              hx-on::after-request="closeDetail()">
+            <input type="hidden" name="notes" value="">
+            <button type="submit"
+                    class="px-6 py-2.5 bg-green-600 hover:bg-green-700 text-white rounded-lg font-medium transition-colors">
+                ✅ Approva e Metti in Coda
+            </button>
+        </form>
+
+        <button onclick="openEditModal('{{ message.message_id }}')"
+                class="px-6 py-2.5 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium transition-colors">
+            ✏️ Modifica
+        </button>
+
+        <button onclick="openRejectModal('{{ message.message_id }}')"
+                class="px-6 py-2.5 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium transition-colors">
+            ❌ Rifiuta
+        </button>
+    </div>
+</div>
+
+<!-- Edit Modal -->
+<div id="edit-modal" class="fixed inset-0 z-50 hidden overflow-y-auto">
+    <div class="flex min-h-full items-center justify-center p-4">
+        <div class="fixed inset-0 bg-gray-500 bg-opacity-75" onclick="closeEditModal()"></div>
+        <div class="relative w-full max-w-3xl bg-white rounded-xl shadow-xl p-6 max-h-[80vh] overflow-y-auto">
+            <h3 class="text-xl font-bold text-gray-900 mb-4">Modifica Email</h3>
+            <form id="edit-form" hx-post="/approval/queue/{{ message.message_id }}/edit" hx-target="#detail-{{ message.message_id }}" hx-swap="outerHTML" hx-on::after-request="closeEditModal()">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Oggetto (max 60 caratteri)</label>
+                    <input type="text" name="subject_it" value="{{ message.subject_it }}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500" maxlength="60">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Corpo Italiano (80-130 parole)</label>
+                    <textarea name="body_it" rows="8" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono text-sm">{{ message.body_it }}</textarea>
+                    <p class="mt-1 text-sm text-gray-500">Parole: <span id="word-count-it">0</span></p>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Corpo Inglese (per dashboard)</label>
+                    <textarea name="body_en" rows="8" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500 focus:border-blue-500 font-mono text-sm">{{ message.body_en }}</textarea>
+                </div>
+                <div class="flex justify-end gap-3">
+                    <button type="button" onclick="closeEditModal()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium">Annulla</button>
+                    <button type="submit" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg font-medium">Salva</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<!-- Reject Modal -->
+<div id="reject-modal" class="fixed inset-0 z-50 hidden overflow-y-auto">
+    <div class="flex min-h-full items-center justify-center p-4">
+        <div class="fixed inset-0 bg-gray-500 bg-opacity-75" onclick="closeRejectModal()"></div>
+        <div class="relative w-full max-w-md bg-white rounded-xl shadow-xl p-6">
+            <h3 class="text-xl font-bold text-gray-900 mb-4">Rifiuta Email</h3>
+            <form id="reject-form" hx-post="/approval/queue/{{ message.message_id }}/reject" hx-target="#detail-{{ message.message_id }}" hx-swap="outerHTML" hx-on::after-request="closeRejectModal()">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Motivo del rifiuto *</label>
+                    <textarea name="reason" rows="4" required class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-red-500 focus:border-red-500" placeholder="Es: Oggetto troppo generico, tono non adatto, placeholder non risolti..."></textarea>
+                </div>
+                <div class="mb-4 flex items-center">
+                    <input type="checkbox" name="feedback_to_prompt" id="feedback_to_prompt" class="h-4 w-4 text-red-600 border-gray-300 rounded focus:ring-red-500">
+                    <label for="feedback_to_prompt" class="ml-2 text-sm text-gray-700">Invia feedback per migliorare i prompt LLM futuri</label>
+                </div>
+                <div class="flex justify-end gap-3">
+                    <button type="button" onclick="closeRejectModal()" class="px-4 py-2 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-lg font-medium">Annulla</button>
+                    <button type="submit" class="px-4 py-2 bg-red-600 hover:bg-red-700 text-white rounded-lg font-medium">Rifiuta</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+
+<script>
+// Tab switching
+function showTab(tabName) {
+    document.querySelectorAll('.tab-panel').forEach(p => p.classList.add('hidden'));
+    document.querySelectorAll('.tab-btn').forEach(b => {
+        b.classList.remove('border-blue-500', 'text-blue-600');
+        b.classList.add('border-transparent', 'text-gray-500');
+    });
+    document.getElementById('panel-' + tabName).classList.remove('hidden');
+    document.getElementById('tab-' + tabName).classList.add('border-blue-500', 'text-blue-600');
+    document.getElementById('tab-' + tabName).classList.remove('border-transparent', 'text-gray-500');
+}
+
+// Edit modal
+function openEditModal(messageId) {
+    document.getElementById('edit-modal').classList.remove('hidden');
+    updateWordCount();
+}
+
+function closeEditModal() {
+    document.getElementById('edit-modal').classList.add('hidden');
+}
+
+// Reject modal
+function openRejectModal(messageId) {
+    document.getElementById('reject-modal').classList.remove('hidden');
+}
+
+function closeRejectModal() {
+    document.getElementById('reject-modal').classList.add('hidden');
+}
+
+// Word count
+function updateWordCount() {
+    const textarea = document.querySelector('#edit-form textarea[name="body_it"]');
+    if (textarea) {
+        const count = textarea.value.trim().split(/\s+/).filter(w => w.length > 0).length;
+        document.getElementById('word-count-it').textContent = count;
+    }
+}
+
+document.addEventListener('input', function(e) {
+    if (e.target.name === 'body_it') {
+        updateWordCount();
+    }
+});
+
+// Close modals on Escape
+document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') {
+        closeDetail();
+        closeEditModal();
+        closeRejectModal();
+    }
+});
+
+// Initialize word count
+updateWordCount();
+</script>

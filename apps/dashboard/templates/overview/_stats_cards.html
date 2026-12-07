@@ -1,0 +1,93 @@
+<!-- Email Stats -->
+<div class="bg-white rounded-xl border border-neutral-200 p-5 shadow-sm">
+    <div class="flex items-center justify-between">
+        <div>
+            <p class="text-sm font-medium text-neutral-500">Sent (30d)</p>
+            <p class="text-3xl font-bold text-neutral-900 mt-1">{{ total_sent }}</p>
+        </div>
+        <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
+            <svg class="w-6 h-6 text-blue-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z"/></svg>
+        </div>
+    </div>
+    <div class="mt-4 pt-4 border-t border-neutral-100 grid grid-cols-2 gap-4">
+        <div>
+            <p class="text-xs font-medium text-neutral-500">Reply Rate</p>
+            <p class="text-xl font-bold text-green-600 mt-1">{{ reply_rate }}%</p>
+        </div>
+        <div>
+            <p class="text-xs font-medium text-neutral-500">Bounce Rate</p>
+            <p class="text-xl font-bold {% if bounce_rate > 5 %}text-red-600{% else %}text-neutral-600{% endif %} mt-1">{{ bounce_rate }}%</p>
+        </div>
+    </div>
+</div>
+
+<!-- Pipeline Value -->
+<div class="bg-white rounded-xl border border-neutral-200 p-5 shadow-sm">
+    <div class="flex items-center justify-between">
+        <div>
+            <p class="text-sm font-medium text-neutral-500">Pipeline Value</p>
+            <p class="text-3xl font-bold text-neutral-900 mt-1">€{{ "{:,.0f}".format(total_pipeline) }}</p>
+        </div>
+        <div class="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center">
+            <svg class="w-6 h-6 text-green-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+    </div>
+    <div class="mt-4 pt-4 border-t border-neutral-100 grid grid-cols-5 gap-2 text-center">
+        {% for stage, value in pipeline_value.items() %}
+        <div class="p-2 rounded-lg {% if value > 0 %}bg-primary-50{% else %}bg-neutral-50{% endif %}">
+            <p class="text-xs font-medium text-neutral-500">{{ stage.replace('_', ' ').title() }}</p>
+            <p class="text-sm font-bold {% if value > 0 %}text-primary-600{% else %}text-neutral-400{% endif %}">€{{ "{:,.0f}".format(value) }}</p>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Revenue This Month -->
+<div class="bg-white rounded-xl border border-neutral-200 p-5 shadow-sm">
+    <div class="flex items-center justify-between">
+        <div>
+            <p class="text-sm font-medium text-neutral-500">Revenue This Month</p>
+            <p class="text-3xl font-bold text-neutral-900 mt-1">€{{ "{:,.0f}".format(revenue_this_month) }}</p>
+        </div>
+        <div class="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center">
+            <svg class="w-6 h-6 text-emerald-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8c1.11 0 2.08.402 2.599 1M12 8V7m0 1v8m0 0v1m0-1c-1.11 0-2.08-.402-2.599-1M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+        </div>
+    </div>
+    <div class="mt-4 pt-4 border-t border-neutral-100 grid grid-cols-2 gap-4">
+        <div>
+            <p class="text-xs font-medium text-neutral-500">vs Last Month</p>
+            <p class="text-xl font-bold text-green-600 mt-1">—</p>
+        </div>
+        <div>
+            <p class="text-xs font-medium text-neutral-500">MRR (Retainers)</p>
+            <p class="text-xl font-bold text-blue-600 mt-1">€{{ "{:,.0f}".format(mrr) }}</p>
+        </div>
+    </div>
+</div>
+
+<!-- Quick Actions -->
+<div class="bg-white rounded-xl border border-neutral-200 p-5 shadow-sm">
+    <div class="flex items-center justify-between">
+        <div>
+            <p class="text-sm font-medium text-neutral-500">Quick Actions</p>
+            <p class="text-3xl font-bold text-neutral-900 mt-1">{{ overdue_tasks }}</p>
+        </div>
+        <div class="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center">
+            <svg class="w-6 h-6 text-purple-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-6 9l2 2 4-4"/></svg>
+        </div>
+    </div>
+    <div class="mt-4 pt-4 border-t border-neutral-100 grid grid-cols-3 gap-4">
+        <a href="/tasks?overdue_only=true" class="text-center p-3 rounded-lg hover:bg-neutral-50 transition-colors">
+            <p class="text-xs font-medium text-neutral-500">Overdue Tasks</p>
+            <p class="text-2xl font-bold text-neutral-900 mt-1">{{ overdue_tasks }}</p>
+        </a>
+        <a href="/projects" class="text-center p-3 rounded-lg hover:bg-neutral-50 transition-colors">
+            <p class="text-xs font-medium text-neutral-500">Active Projects</p>
+            <p class="text-2xl font-bold text-neutral-900 mt-1">—</p>
+        </a>
+        <a href="/deals" class="text-center p-3 rounded-lg hover:bg-neutral-50 transition-colors">
+            <p class="text-xs font-medium text-neutral-500">Pending Deals</p>
+            <p class="text-2xl font-bold text-neutral-900 mt-1">—</p>
+        </a>
+    </div>
+</div>

@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+
+{% block title %}Enrichment Status | DaimoArc CRM{% endblock %}
+
+{% block content %}
+<div class="min-h-screen bg-gray-50">
+  <div class="max-w-7xl mx-auto px-4 py-8">
+    <h1 class="text-3xl font-bold text-gray-900 mb-4">Enrichment Status</h1>
+
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+      <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="text-sm font-medium text-gray-500">Total Leads</h3>
+        <p class="text-2xl font-bold text-gray-900">{{ total_leads }}</p>
+      </div>
+      <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="text-sm font-medium text-gray-500">With Website</h3>
+        <p class="text-2xl font-bold text-gray-900">{{ leads_with_website }}</p>
+      </div>
+      <div class="bg-white rounded-lg shadow p-6">
+        <h3 class="text-sm font-medium text-gray-500">Enriched Leads</h3>
+        <p class="text-2xl font-bold text-gray-900">{{ enriched_leads }}</p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

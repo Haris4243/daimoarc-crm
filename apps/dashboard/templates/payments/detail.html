@@ -1,0 +1,117 @@
+{% extends "base.html" %}
+
+{% block title %}Payment {{ payment.payment_id[:8] }} - DaimoArc CRM{% endblock %}
+
+{% block content %}
+<div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <!-- Header -->
+    <div class="flex items-center justify-between mb-8">
+        <div class="flex items-center gap-4">
+            <a href="/payments" class="text-neutral-400 hover:text-neutral-600">
+                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/></svg>
+            </a>
+            <div>
+                <h1 class="text-2xl font-bold text-neutral-900">Payment Details</h1>
+                <p class="text-neutral-500 mt-1">{{ payment.kind.title() }} • €{{ "{:,.2f}".format(payment.amount_eur) }}</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Card -->
+    <div class="bg-white rounded-lg border border-neutral-200 p-6 space-y-6">
+        <!-- Status & Key Info -->
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Status</label>
+                <div id="payment-status-badge">
+                    {% include "payments/_status_badge.html" %}
+                </div>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Kind</label>
+                <span class="inline-flex px-2 py-1 text-xs font-medium rounded-full
+                    {% if payment.kind == 'deposit' %}bg-blue-100 text-blue-800
+                    {% elif payment.kind == 'milestone' %}bg-purple-100 text-purple-800
+                    {% elif payment.kind == 'final' %}bg-emerald-100 text-emerald-800
+                    {% elif payment.kind == 'retainer' %}bg-amber-100 text-amber-800
+                    {% else %}bg-neutral-100 text-neutral-800{% endif %}">
+                    {{ payment.kind.title() }}
+                </span>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Amount</label>
+                <p class="text-xl font-bold text-neutral-900">€{{ "{:,.2f}".format(payment.amount_eur) }}</p>
+            </div>
+        </div>
+
+        <div class="border-t border-neutral-200 pt-6 grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Due Date</label>
+                <p class="text-neutral-900 {% if payment.due_date < now and payment.status in [PaymentStatus.PENDING, PaymentStatus.OVERDUE] %}text-red-600{% endif %}">
+                    {% if payment.due_date %}{{ payment.due_date.strftime('%d/%m/%Y') }}{% else %}—{% endif %}
+                </p>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Paid At</label>
+                <p class="text-neutral-900">{{ payment.paid_at.strftime('%d/%m/%Y %H:%M') if payment.paid_at else '—' }}</p>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Invoice Reference</label>
+                <p class="text-neutral-900">{{ payment.invoice_ref or '—' }}</p>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Created</label>
+                <p class="text-neutral-900">{{ payment.created_at.strftime('%d/%m/%Y %H:%M') if payment.created_at else '—' }}</p>
+            </div>
+        </div>
+
+        <!-- Project Link -->
+        {% if payment.project %}
+        <div class="border-t border-neutral-200 pt-6">
+            <label class="block text-xs font-medium text-neutral-500 mb-1">Project</label>
+            <a href="/projects/{{ payment.project.project_id }}" class="text-primary-600 hover:underline font-medium">
+                {{ payment.project.name }}
+            </a>
+            {% if payment.project.company %}
+            <p class="text-sm text-neutral-500 mt-1">{{ payment.project.company.business_name }}</p>
+            {% endif %}
+        </div>
+        {% endif %}
+
+        <!-- Notes -->
+        {% if payment.notes %}
+        <div class="border-t border-neutral-200 pt-6">
+            <label class="block text-xs font-medium text-neutral-500 mb-1">Notes</label>
+            <p class="text-neutral-900 whitespace-pre-wrap">{{ payment.notes }}</p>
+        </div>
+        {% endif %}
+
+        <!-- Status Update Form -->
+        <div class="border-t border-neutral-200 pt-6">
+            <h3 class="text-lg font-medium text-neutral-900 mb-4">Update Status</h3>
+            <form hx-post="/payments/{{ payment.payment_id }}/update-status"
+                  hx-target="#payment-status-badge"
+                  hx-swap="innerHTML"
+                  class="flex flex-wrap items-end gap-4">
+                <div class="flex-1 min-w-[150px]">
+                    <label class="block text-xs font-medium text-neutral-500 mb-1">Status</label>
+                    <select name="status" class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                        {% for s in statuses %}
+                        <option value="{{ s.value }}" {% if s == payment.status %}selected{% endif %}>{{ s.value.replace('_', ' ').title() }}</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                <div class="flex-1 min-w-[150px]">
+                    <label class="block text-xs font-medium text-neutral-500 mb-1">Paid At (optional)</label>
+                    <input type="datetime-local" name="paid_at" class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                </div>
+                <div class="flex-1 min-w-[150px]">
+                    <label class="block text-xs font-medium text-neutral-500 mb-1">Invoice Ref</label>
+                    <input type="text" name="invoice_ref" value="{{ payment.invoice_ref or '' }}" class="w-full px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                </div>
+                <button type="submit" class="btn-primary px-4 py-2 h-10">Update</button>
+            </form>
+        </div>
+    </div>
+</div>
+{% endblock %}

@@ -1,0 +1,29 @@
+<!-- Request Changes Modal (HTMX partial) -->
+<div class="fixed inset-0 z-50">
+    <div class="fixed inset-0 bg-black/50" hx-get="/mockups/{{ mockup_id }}/approval" hx-target="#approval-result" hx-swap="innerHTML" hx-trigger="click"></div>
+    <div class="fixed inset-0 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl shadow-xl max-w-md w-full" x-data="{ open: true }" x-show="open" x-transition>
+            <div class="p-6 border-b border-neutral-200 flex items-center justify-between">
+                <h3 class="font-semibold text-neutral-900">Request Changes</h3>
+                <button @click="open = false" class="text-neutral-400 hover:text-neutral-600 text-2xl leading-none">&times;</button>
+            </div>
+            <form hx-post="/mockups/{{ mockup_id }}/approve" hx-target="#approval-result" hx-swap="innerHTML">
+                <input type="hidden" name="status" value="changes_requested">
+                <div class="p-6 space-y-4">
+                    <div>
+                        <label class="form-label">Feedback (optional)</label>
+                        <textarea name="feedback" class="form-input" rows="3" placeholder="What needs to be changed?"></textarea>
+                    </div>
+                    <div>
+                        <label class="form-label">Requested Changes (one per line)</label>
+                        <textarea name="requested_changes" class="form-input" rows="4" placeholder="Change hero headline&#10;Use different color scheme&#10;Add more testimonials"></textarea>
+                    </div>
+                    <div class="flex gap-3 pt-4">
+                        <button type="button" onclick="this.closest('.fixed').remove()" class="btn btn-outline flex-1">Cancel</button>
+                        <button type="submit" class="btn btn-warning flex-1">Request Changes</button>
+                    </div>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>

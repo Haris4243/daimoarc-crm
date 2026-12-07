@@ -1,0 +1,104 @@
+{# Payments partial for project detail page #}
+<div class="space-y-3">
+    <!-- Add Payment Form -->
+    <form hx-post="/payments/project/{{ project_id }}/add"
+          hx-target="closest .payments-section"
+          hx-swap="outerHTML"
+          class="bg-neutral-50 rounded-lg p-4 space-y-3">
+        <h4 class="font-medium text-neutral-900">Add Payment</h4>
+        <div class="grid grid-cols-1 sm:grid-cols-4 gap-3">
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Kind</label>
+                <select name="kind" required class="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                    <option value="deposit">Deposit</option>
+                    <option value="milestone">Milestone</option>
+                    <option value="final">Final</option>
+                    <option value="retainer">Retainer</option>
+                </select>
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Amount (€)</label>
+                <input type="number" name="amount_eur" step="0.01" min="0" required class="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Due Date</label>
+                <input type="date" name="due_date" required class="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Status</label>
+                <select name="status" class="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+                    <option value="pending">Pending</option>
+                    <option value="paid">Paid</option>
+                    <option value="overdue">Overdue</option>
+                    <option value="cancelled">Cancelled</option>
+                </select>
+            </div>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Invoice Ref</label>
+                <input type="text" name="invoice_ref" class="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="Optional">
+            </div>
+            <div>
+                <label class="block text-xs font-medium text-neutral-500 mb-1">Notes</label>
+                <input type="text" name="notes" class="w-full px-2 py-1.5 border border-neutral-300 rounded text-xs focus:ring-2 focus:ring-primary-500 focus:border-primary-500" placeholder="Optional">
+            </div>
+        </div>
+        <button type="submit" class="btn-primary px-3 py-1.5 text-sm">Add Payment</button>
+    </form>
+
+    <!-- Payments Summary -->
+    <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
+        <div class="bg-white rounded-lg border border-neutral-200 p-3">
+            <p class="text-xs text-neutral-500">Total</p>
+            <p class="font-bold text-neutral-900">€{{ "{:,.2f}".format(total) }}</p>
+        </div>
+        <div class="bg-white rounded-lg border border-neutral-200 p-3">
+            <p class="text-xs text-neutral-500">Paid</p>
+            <p class="font-bold text-emerald-600">€{{ "{:,.2f}".format(paid) }}</p>
+        </div>
+        <div class="bg-white rounded-lg border border-neutral-200 p-3">
+            <p class="text-xs text-neutral-500">Pending</p>
+            <p class="font-bold text-amber-600">€{{ "{:,.2f}".format(pending) }}</p>
+        </div>
+        <div class="bg-white rounded-lg border border-neutral-200 p-3">
+            <p class="text-xs text-neutral-500">Overdue</p>
+            <p class="font-bold text-red-600">€{{ "{:,.2f}".format(overdue) }}</p>
+        </div>
+    </div>
+
+    <!-- Payments List -->
+    <div class="space-y-2">
+        {% for payment in payments %}
+        <div class="bg-white rounded-lg border border-neutral-200 p-3 flex flex-wrap items-center justify-between gap-3">
+            <div class="flex-1 min-w-[200px]">
+                <div class="flex items-center gap-2">
+                    <span class="font-medium text-sm text-neutral-900">{{ payment.kind.title() }}</span>
+                    <span class="inline-flex px-1.5 py-0.5 text-xs font-medium rounded
+                        {% if payment.kind == 'deposit' %}bg-blue-100 text-blue-800
+                        {% elif payment.kind == 'milestone' %}bg-purple-100 text-purple-800
+                        {% elif payment.kind == 'final' %}bg-emerald-100 text-emerald-800
+                        {% elif payment.kind == 'retainer' %}bg-amber-100 text-amber-800
+                        {% else %}bg-neutral-100 text-neutral-800{% endif %}">
+                        €{{ "{:,.2f}".format(payment.amount_eur) }}
+                    </span>
+                </div>
+                <div class="flex items-center gap-3 mt-1 text-xs text-neutral-500">
+                    <span>Due: {{ payment.due_date.strftime('%d/%m/%Y') if payment.due_date else '—' }}</span>
+                    {% if payment.invoice_ref %}
+                    <span>Inv: {{ payment.invoice_ref }}</span>
+                    {% endif %}
+                </div>
+            </div>
+            <div class="flex items-center gap-2">
+                <div id="payment-status-{{ payment.payment_id }}">
+                    {% include "payments/_status_badge.html" %}
+                </div>
+                <a href="/payments/{{ payment.payment_id }}" class="text-primary-600 hover:underline text-xs">View</a>
+            </div>
+        </div>
+        {% else %}
+        <div class="text-center py-6 text-neutral-500 text-sm">No payments yet. Add one above.</div>
+        {% endfor %}
+    </div>
+</div>
