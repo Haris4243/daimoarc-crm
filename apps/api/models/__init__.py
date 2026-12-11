@@ -11,7 +11,7 @@ from .outbound_messages import OutboundMessage
 from .inbound_messages import InboundMessage
 from .suppression_list import SuppressionList
 from .mockups import Mockup, MockupVisit, MockupVariant, MockupApproval
-from .crm import Deal, DealStage, DealService, Project, Milestone, Payment, Retainer, Task, Activity
+from .crm import Deal, DealStage, DealService, Project, Milestone, Payment, Retainer, Task, Activity, Note
 from .system import Settings, LlmUsage, SystemEvent, JobRun, User, UserSession
 from .enums import (
     Niche, SubNiche, MapsStatus, WebsiteType, WebsiteStatus,
@@ -58,6 +58,7 @@ __all__ = [
     "Retainer",
     "Task",
     "Activity",
+    "Note",
     # System models
     "Settings",
     "LlmUsage",

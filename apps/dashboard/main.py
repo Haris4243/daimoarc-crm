@@ -98,11 +98,9 @@ async def dashboard_home(
         "tier_b": tier_b or 0,
     }
 
-    return templates.TemplateResponse("dashboard.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "dashboard.html", {
         "stats": stats,
-        "user": get_user_context(current_user),
-    })
+        "user": get_user_context(current_user)})
 
 
 @router.get("/leads", response_class=HTMLResponse)
@@ -135,15 +133,13 @@ async def leads_index(
         {"value": s.value, "label": s.value.replace('_', ' ').title()} for s in CompanyStatus
     ]
 
-    return templates.TemplateResponse("leads/index.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "leads/index.html", {
         "stats": stats,
         "user": get_user_context(current_user),
         "niches": niches,
         "cities": cities,
         "statuses": statuses,
-        "total": 0,
-    })
+        "total": 0})
 
 
 @router.get("/leads/table", response_class=HTMLResponse)
@@ -204,16 +200,14 @@ async def leads_table(
     next_page = page + 1 if page < total_pages else None
     has_more = page < total_pages
 
-    return templates.TemplateResponse("leads/_table.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "leads/_table.html", {
         "leads": leads,
         "total": total,
         "page": page,
         "total_pages": total_pages,
         "next_page": next_page,
         "has_more": has_more,
-        "per_page": per_page,
-    })
+        "per_page": per_page})
 
 
 @router.get("/scraping", response_class=HTMLResponse)
@@ -295,8 +289,7 @@ async def scraping_matrix(
         "initials": "DU"
     }
 
-    return templates.TemplateResponse("scraping/index.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "scraping/index.html", {
         "niches": niches_with_labels,
         "cities": cities_with_slug,
         "matrix": matrix,
@@ -304,8 +297,7 @@ async def scraping_matrix(
         "niche_totals": niche_totals,
         "grand_total": grand_total,
         "stats": stats,
-        "user": user,
-    })
+        "user": user})
 
 
 # ============================================================
@@ -330,7 +322,7 @@ async def approve_mockup(
     lead.status = CompanyStatus.MOCKUP_APPROVED
 
     # Return updated row
-    return templates.TemplateResponse("leads/_row.html", {"request": request, "lead": lead})
+    return templates.TemplateResponse(request, "leads/_row.html", {"lead": lead})
 
 
 @router.post("/leads/{lead_id}/queue-email", response_class=HTMLResponse)
@@ -351,7 +343,7 @@ async def queue_email(
     lead.status = CompanyStatus.QUEUED
 
     # Return updated row
-    return templates.TemplateResponse("leads/_row.html", {"request": request, "lead": lead})
+    return templates.TemplateResponse(request, "leads/_row.html", {"lead": lead})
 
 
 @router.post("/leads/{lead_id}/reject", response_class=HTMLResponse)
@@ -392,7 +384,7 @@ async def park_lead(
 
     lead.status = CompanyStatus.PARKED
 
-    return templates.TemplateResponse("leads/_row.html", {"request": request, "lead": lead})
+    return templates.TemplateResponse(request, "leads/_row.html", {"lead": lead})
 
 
 @router.post("/leads/{lead_id}/unpark", response_class=HTMLResponse)
@@ -412,7 +404,7 @@ async def unpark_lead(
     # Restore to enriched status
     lead.status = CompanyStatus.ENRICHED
 
-    return templates.TemplateResponse("leads/_row.html", {"request": request, "lead": lead})
+    return templates.TemplateResponse(request, "leads/_row.html", {"lead": lead})
 
 
 @router.post("/leads/{lead_id}/delete", response_class=HTMLResponse)
@@ -616,7 +608,7 @@ async def enrich_lead(
     try:
         enrichment_result = await service.enrich_company(str(lead_id))
         await db.refresh(lead)
-        return templates.TemplateResponse("leads/_row.html", {"request": request, "lead": lead, "enrichment_result": enrichment_result})
+        return templates.TemplateResponse(request, "leads/_row.html", {"lead": lead, "enrichment_result": enrichment_result})
     finally:
         await service.close()
 
@@ -632,13 +624,11 @@ async def enrichment_status(
     with_website = await db.scalar(select(func.count(Company.company_id)).where(Company.website_url != None, Company.is_deleted == False))
     enriched = await db.scalar(select(func.count(Company.company_id)).where(Company.status == CompanyStatus.ENRICHED, Company.is_deleted == False))
 
-    return templates.TemplateResponse("enrichment/status.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "enrichment/status.html", {
         "total_leads": total or 0,
         "leads_with_website": with_website or 0,
         "enriched_leads": enriched or 0,
-        "user": get_user_context(current_user),
-    })
+        "user": get_user_context(current_user)})
 
 
 # ============================================================
@@ -674,12 +664,10 @@ async def mockups_for_company(
     )
     mockups = mockups_result.scalars().all()
 
-    return templates.TemplateResponse("mockups/index.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "mockups/index.html", {
         "company": company,
         "mockups": mockups,
-        "user": get_user_context(current_user),
-    })
+        "user": get_user_context(current_user)})
 
 
 @router.get("/mockups/{mockup_id}/preview", response_class=HTMLResponse)
@@ -705,11 +693,9 @@ async def mockup_preview(
     if not mockup:
         return HTMLResponse("Mockup not found", status_code=404)
 
-    return templates.TemplateResponse("mockups/preview.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "mockups/preview.html", {
         "mockup": mockup,
-        "user": get_user_context(current_user),
-    })
+        "user": get_user_context(current_user)})
 
 
 @router.get("/mockups/{mockup_id}/edit", response_class=HTMLResponse)
@@ -737,14 +723,12 @@ async def mockup_edit(
     template_config = generator.get_template_config(mockup.niche_template)
     colors = template_config.get("colors", generator.template_configs["trades"]["colors"])
 
-    return templates.TemplateResponse("mockups/edit.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "mockups/edit.html", {
         "mockup": mockup,
         "user": get_user_context(current_user),
         "primary_color": colors.get("primary", "#0ea5e9"),
         "secondary_color": colors.get("secondary", "#64748b"),
-        "accent_color": colors.get("accent", "#f59e0b"),
-    })
+        "accent_color": colors.get("accent", "#f59e0b")})
 
 
 @router.put("/mockups/{mockup_id}/update", response_class=HTMLResponse)
@@ -839,11 +823,9 @@ async def mockup_variants(
     if not mockup:
         return HTMLResponse("Mockup not found", status_code=404)
 
-    return templates.TemplateResponse("mockups/variants.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "mockups/variants.html", {
         "mockup": mockup,
-        "user": get_user_context(current_user),
-    })
+        "user": get_user_context(current_user)})
 
 
 @router.post("/mockups/{mockup_id}/variants", response_class=HTMLResponse)
@@ -903,10 +885,8 @@ async def mockup_create_variants(
     )
     mockup = result.scalar_one_or_none()
 
-    return templates.TemplateResponse("mockups/_variants_list.html", {
-        "request": request,
-        "mockup": mockup,
-    })
+    return templates.TemplateResponse(request, "mockups/_variants_list.html", {
+        "mockup": mockup})
 
 
 @router.delete("/mockups/{mockup_id}/variants/{variant_id}", response_class=HTMLResponse)
@@ -944,10 +924,8 @@ async def mockup_delete_variant(
     )
     mockup = result.scalar_one_or_none()
 
-    return templates.TemplateResponse("mockups/_variants_list.html", {
-        "request": request,
-        "mockup": mockup,
-    })
+    return templates.TemplateResponse(request, "mockups/_variants_list.html", {
+        "mockup": mockup})
 
 
 @router.post("/mockups/{mockup_id}/variants/{variant_id}/declare-winner", response_class=HTMLResponse)
@@ -1014,10 +992,8 @@ async def mockup_declare_winner(
     )
     mockup = result.scalar_one_or_none()
 
-    return templates.TemplateResponse("mockups/_variants_list.html", {
-        "request": request,
-        "mockup": mockup,
-    })
+    return templates.TemplateResponse(request, "mockups/_variants_list.html", {
+        "mockup": mockup})
 
 
 @router.get("/mockups/{mockup_id}/approval", response_class=HTMLResponse)
@@ -1043,11 +1019,9 @@ async def mockup_approval(
     if not mockup:
         return HTMLResponse("Mockup not found", status_code=404)
 
-    return templates.TemplateResponse("mockups/approval.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "mockups/approval.html", {
         "mockup": mockup,
-        "user": get_user_context(current_user),
-    })
+        "user": get_user_context(current_user)})
 
 
 @router.post("/mockups/{mockup_id}/approve", response_class=HTMLResponse)
@@ -1117,10 +1091,8 @@ async def mockup_approve_action(
     mockup = result.scalar_one_or_none()
 
     # Return status card partial
-    return templates.TemplateResponse("mockups/_approval_status.html", {
-        "request": request,
-        "mockup": mockup,
-    })
+    return templates.TemplateResponse(request, "mockups/_approval_status.html", {
+        "mockup": mockup})
 
 
 @router.get("/mockups/{mockup_id}/request-changes", response_class=HTMLResponse)
@@ -1131,10 +1103,8 @@ async def mockup_request_changes_form(
     current_user: User = Depends(require_auth),
 ):
     """Get request changes modal."""
-    return templates.TemplateResponse("mockups/_request_changes_modal.html", {
-        "request": request,
-        "mockup_id": mockup_id,
-    })
+    return templates.TemplateResponse(request, "mockups/_request_changes_modal.html", {
+        "mockup_id": mockup_id})
 
 
 @router.get("/mockups/{mockup_id}/email-preview", response_class=HTMLResponse)
@@ -1182,16 +1152,14 @@ async def mockup_email_preview(
     parsed = parse_email_template(email_content)
     email_html = generate_email_html(parsed["subject"], parsed["body"], final_mockup_url)
 
-    return templates.TemplateResponse("mockups/email_preview.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "mockups/email_preview.html", {
         "mockup": mockup,
         "user": get_user_context(current_user),
         "selected_template": template_name,
         "your_name": your_name,
         "mockup_url": mockup_url,
         "public_mockup_url": public_mockup_url,
-        "email_html": email_html,
-    })
+        "email_html": email_html})
 
 
 @router.post("/mockups/{mockup_id}/email-preview", response_class=HTMLResponse)

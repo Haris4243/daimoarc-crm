@@ -20,6 +20,7 @@ from apps.api.models import (
 from apps.dashboard.auth import get_current_user, require_auth
 from apps.mockups import MockupGenerator, generate_email_from_mockup, parse_email_template
 from apps.llm.gateway import LLMGateway, ProviderConfig
+from apps.api.settings_sync import get_base_url, get_mockup_base_url
 
 logger = logging.getLogger(__name__)
 
@@ -293,13 +294,14 @@ async def preview_mockup(
     template_config = generator.get_template_config(mockup.niche_template)
 
     # Generate preview HTML with edit mode
-    preview_html = generator._render_mockup(
+    preview_html = await generator._render_mockup(
         company,
         template_config,
         customizations={},
         edit_mode=True,
         edit_url=f"/mockups/{mockup_id}/edit",
-        preview_url=f"/mockups/{mockup_id}/html"
+        preview_url=f"/mockups/{mockup_id}/html",
+        slug=mockup.slug
     )
 
     return HTMLResponse(preview_html)
@@ -421,9 +423,9 @@ async def email_preview(
     if not company:
         raise HTTPException(status_code=404, detail="Company not found")
 
-    # Build public mockup URL
-    base_url = "http://localhost:8000"  # Should come from config
-    mockup_public_url = f"{base_url}/m/{mockup.slug}"
+    # Build public mockup URL from settings
+    mockup_base_url = await get_mockup_base_url()
+    mockup_public_url = f"{mockup_base_url}/p/{mockup.slug}"
 
     # Generate email
     email_content = generate_email_from_mockup(

@@ -72,6 +72,10 @@ DEFAULT_SETTINGS = {
     "imap_user": {"type": "string", "default": "", "label": "IMAP Username", "description": "IMAP login username", "category": "IMAP / Inbound"},
     "imap_password": {"type": "password", "default": "", "label": "IMAP Password", "description": "IMAP login password", "category": "IMAP / Inbound"},
 
+    # Base URLs (for link generation in emails, mockups, unsubscribe)
+    "base_url": {"type": "string", "default": "http://localhost:8001", "label": "Base URL", "description": "Base URL for dashboard links (emails, unsubscribe)", "category": "Base URLs"},
+    "mockup_base_url": {"type": "string", "default": "http://localhost:8002", "label": "Mockup Base URL", "description": "Base URL for mockup previews (/p/<slug>)", "category": "Base URLs"},
+
     # Scheduler
     "scheduler_enabled": {"type": "bool", "default": "true", "label": "Scheduler Enabled", "description": "Enable background job scheduler", "category": "Scheduler"},
     "enrichment_batch_size": {"type": "int", "default": "10", "label": "Enrichment Batch Size", "description": "Companies to enrich per batch", "category": "Scheduler"},
@@ -132,12 +136,10 @@ async def settings_page(
     )
     recent_changes = events_result.scalars().all()
 
-    return templates.TemplateResponse("settings/index.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "settings/index.html", {
         "user": current_user,
         "grouped_settings": grouped_settings,
-        "recent_changes": recent_changes,
-    })
+        "recent_changes": recent_changes})
 
 
 @router.post("", response_class=HTMLResponse)
@@ -278,7 +280,5 @@ async def settings_audit(
     )
     events = events_result.scalars().all()
 
-    return templates.TemplateResponse("settings/_audit_log.html", {
-        "request": request,
-        "events": events,
-    })
+    return templates.TemplateResponse(request, "settings/_audit_log.html", {
+        "events": events})

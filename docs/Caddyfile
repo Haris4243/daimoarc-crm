@@ -1,0 +1,67 @@
+# Production Caddyfile for DaimoArc
+# Copy to /etc/caddy/Caddyfile on Oracle VM
+#
+# Caddy will automatically provision HTTPS via Let's Encrypt
+# Requires valid DNS A records for crm.daimoarc.com and preview.daimoarc.com
+# pointing to the VM's public IP
+
+# Redirect root domain to CRM
+daimoarc.com {
+    respond "Redirecting to crm.daimoarc.com" 308
+}
+
+# Main CRM Dashboard + API + Unsubscribe endpoint
+crm.daimoarc.com {
+    reverse_proxy localhost:8001
+
+    # Security headers
+    header {
+        X-Frame-Options "DENY"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        Permissions-Policy "geolocation=(), microphone=(), camera=()"
+    }
+
+    # Increase body size for file uploads if needed
+    request_body {
+        max_size 10MB
+    }
+
+    # Compression
+    encode zstd gzip
+
+    # Logging
+    log {
+        output file /var/log/caddy/crm_access.log
+        format json
+    }
+}
+
+# Mockup Preview Server (serves static HTML mockups)
+preview.daimoarc.com {
+    root * /opt/daimo/static/mockups
+    file_server {
+        browse off
+    }
+
+    # Security headers
+    header {
+        X-Frame-Options "DENY"
+        X-Content-Type-Options "nosniff"
+        Referrer-Policy "strict-origin-when-cross-origin"
+        # Mockups have noindex/nofollow in HTML meta tags
+    }
+
+    # Rewrite /p/<slug> to /<slug>/index.html for clean URLs
+    @mockup path /p/*
+    rewrite @mockup /{path.dir}{path.base}/index.html
+
+    # Compression
+    encode zstd gzip
+
+    # Logging
+    log {
+        output file /var/log/caddy/preview_access.log
+        format json
+    }
+}

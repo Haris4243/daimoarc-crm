@@ -192,8 +192,7 @@ async def health_dashboard(
     )
     system_events = recent_events.scalars().all()
 
-    return templates.TemplateResponse("health/index.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "health/index.html", {
         "user": current_user,
         "services": services,
         "job_runs": job_runs,
@@ -218,8 +217,7 @@ async def health_dashboard(
         "mem_gb_total": round(mem_gb_total, 1),
         "cpu_pct": cpu_pct,
         "last_backup": last_backup_event,
-        "system_events": system_events,
-    })
+        "system_events": system_events})
 
 
 @router.post("/dns-check", response_class=HTMLResponse)

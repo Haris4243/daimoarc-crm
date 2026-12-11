@@ -49,7 +49,7 @@ async def login_page(request: Request):
     """Show login page."""
     # Check if already logged in
     # Note: we can't use Depends here easily for HTML response, so we check manually
-    return templates.TemplateResponse("login.html", {"request": request})
+    return templates.TemplateResponse(request, "login.html", {})
 
 
 @router.post("/login")
@@ -71,9 +71,7 @@ async def login(
     if not result.success:
         # Return login page with error
         return templates.TemplateResponse(
-            "login.html",
-            {"request": request, "error": result.error},
-            status_code=400,
+            request, "login.html", {"error": result.error}, status_code=400
         )
 
     # Create response with session cookie
@@ -109,7 +107,7 @@ async def logout(
 @router.get("/register", response_class=HTMLResponse)
 async def register_page(request: Request):
     """Show registration page."""
-    return templates.TemplateResponse("register.html", {"request": request})
+    return templates.TemplateResponse(request, "register.html", {})
 
 
 @router.post("/register")
@@ -124,25 +122,19 @@ async def register(
     """Handle registration form submission."""
     if password != confirm_password:
         return templates.TemplateResponse(
-            "register.html",
-            {"request": request, "error": "Passwords do not match"},
-            status_code=400,
+            request, "register.html", {"error": "Passwords do not match"}, status_code=400
         )
 
     if len(password) < 8:
         return templates.TemplateResponse(
-            "register.html",
-            {"request": request, "error": "Password must be at least 8 characters"},
-            status_code=400,
+            request, "register.html", {"error": "Password must be at least 8 characters"}, status_code=400
         )
 
     # Check if user exists
     existing = await get_user_by_email(db, email)
     if existing:
         return templates.TemplateResponse(
-            "register.html",
-            {"request": request, "error": "Email already registered"},
-            status_code=400,
+            request, "register.html", {"error": "Email already registered"}, status_code=400
         )
 
     # Create user
@@ -155,9 +147,7 @@ async def register(
 
     if not result.success:
         return templates.TemplateResponse(
-            "register.html",
-            {"request": request, "error": "Registration succeeded but login failed"},
-            status_code=400,
+            request, "register.html", {"error": "Registration succeeded but login failed"}, status_code=400
         )
 
     response = RedirectResponse(url="/", status_code=302)

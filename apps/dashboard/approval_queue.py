@@ -172,7 +172,7 @@ async def approval_queue(
     approved_count = await get_approved_count(db)
     remaining = max(0, settings["emails_before_auto"] - approved_count)
 
-    return templates.TemplateResponse("approval/queue.html", {
+    return templates.TemplateResponse(request, "approval/queue.html", {
         "request": request,
         "queue_items": queue_items,
         "total": total,
@@ -245,7 +245,7 @@ async def approval_queue_detail(
                 "positive_replies": variant.positive_replies,
             }
 
-    return templates.TemplateResponse("approval/detail.html", {
+    return templates.TemplateResponse(request, "approval/detail.html", {
         "request": request,
         "message": message,
         "company": company,
@@ -460,7 +460,7 @@ async def approval_queue_stats(
     approved_count = await get_approved_count(db)
     remaining = max(0, settings["emails_before_auto"] - approved_count)
 
-    return templates.TemplateResponse("approval/_stats_card.html", {
+    return templates.TemplateResponse(request, "approval/_stats_card.html", {
         "request": request,
         "shadow_mode": settings["enabled"],
         "pending_count": pending_count,

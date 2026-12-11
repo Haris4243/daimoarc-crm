@@ -68,8 +68,7 @@ async def inbox_list(
 
     total_pages = (total + per_page - 1) // per_page
 
-    return templates.TemplateResponse("inbox/list.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "inbox/list.html", {
         "user": current_user,
         "messages": messages,
         "page": page,
@@ -79,8 +78,7 @@ async def inbox_list(
         "classification": classification,
         "handled": handled,
         "search": search,
-        "class_counts": class_counts,
-    })
+        "class_counts": class_counts})
 
 
 @router.get("/{inbound_id}", response_class=HTMLResponse)
@@ -116,14 +114,12 @@ async def inbox_detail(
     company = message.matched_company
     contact = message.matched_contact
 
-    return templates.TemplateResponse("inbox/detail.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "inbox/detail.html", {
         "user": current_user,
         "message": message,
         "outbound_msg": outbound_msg,
         "company": company,
-        "contact": contact,
-    })
+        "contact": contact})
 
 
 @router.post("/{inbound_id}/mark-handled")
@@ -196,7 +192,6 @@ async def get_suggested_reply(
         raise HTTPException(status_code=404, detail="Message not found")
 
     # Return suggested reply partial
-    return templates.TemplateResponse("inbox/_suggested_reply.html", {
+    return templates.TemplateResponse(request, "inbox/_suggested_reply.html", {
         "request": Request,
-        "message": message,
-    })
+        "message": message})

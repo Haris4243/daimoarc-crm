@@ -496,3 +496,27 @@ class InboundProcessor:
             return parsedate_to_datetime(date_str)
         except Exception:
             return None
+
+    async def process_pending(self):
+        """Process pending inbound messages from the database (for non-IMAP sources)."""
+        from sqlalchemy import select, update
+        from apps.api.models import InboundMessage
+
+        async with self.db_session_factory() as db:
+            # Find unhandled inbound messages
+            result = await db.execute(
+                select(InboundMessage).where(InboundMessage.handled == False).limit(50)
+            )
+            messages = result.scalars().all()
+
+            for msg in messages:
+                # For now, just mark as handled since we don't store raw emails
+                try:
+                    await db.execute(
+                        update(InboundMessage)
+                        .where(InboundMessage.inbound_id == msg.inbound_id)
+                        .values(handled=True)
+                    )
+                    await db.commit()
+                except Exception as e:
+                    logger.error(f"Error marking pending message {msg.inbound_id}: {e}")

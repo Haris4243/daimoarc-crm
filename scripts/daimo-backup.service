@@ -1,0 +1,44 @@
+[Unit]
+Description=DaimoArc Daily Database Backup
+Documentation=https://github.com/Haris4243/daimoarc-crm
+After=network.target
+
+[Service]
+Type=oneshot
+User=daimo
+Group=daimo
+WorkingDirectory=/opt/daimo
+Environment="PATH=/opt/daimo/venv/bin"
+Environment="PYTHONUNBUFFERED=1"
+ExecStart=/opt/daimo/venv/bin/python -c "
+import asyncio
+import sys
+sys.path.insert(0, '/opt/daimo')
+from apps.api.database import backup_database
+asyncio.run(backup_database())
+"
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=daimo-backup
+
+# Security hardening
+CapabilityBoundingSet=
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/daimo /var/lib/daimo /opt/daimo/backups
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RemoveIPC=true
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+# Resource limits
+MemoryMax=512M
+CPUQuota=20%

@@ -7,6 +7,7 @@ from fastapi.responses import HTMLResponse, RedirectResponse
 from starlette.middleware.sessions import SessionMiddleware
 
 from apps.api.database import init_db, engine
+from apps.api.settings_sync import sync_settings_from_env
 from apps.dashboard.main import router as dashboard_router
 from apps.dashboard.auth import router as auth_router
 from apps.api.routers.enrichment import router as enrichment_router
@@ -20,6 +21,8 @@ from apps.api.routers.unsubscribe import router as unsubscribe_router
 async def lifespan(app: FastAPI):
     # Startup
     await init_db()
+    # Sync .env settings to database
+    await sync_settings_from_env()
     yield
     # Shutdown
     await engine.dispose()

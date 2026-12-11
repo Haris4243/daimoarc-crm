@@ -11,7 +11,8 @@ from sqlalchemy.orm import joinedload, selectinload
 
 from apps.dashboard.auth import get_current_user, require_auth
 from apps.api.database import get_db
-from apps.api.models.crm import Task, Project, Deal, Company
+from apps.api.models.crm import Task, Project, Deal
+from apps.api.models.companies import Company
 from apps.api.models.enums import TaskType, TaskPriority
 
 router = APIRouter(prefix="/tasks", tags=["tasks"])

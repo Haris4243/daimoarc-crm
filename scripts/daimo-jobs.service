@@ -1,0 +1,48 @@
+[Unit]
+Description=DaimoArc Background Jobs (APScheduler)
+Documentation=https://github.com/Haris4243/daimoarc-crm
+After=network.target daimo-web.service
+Wants=daimo-web.service
+
+[Service]
+Type=simple
+User=daimo
+Group=daimo
+WorkingDirectory=/opt/daimo
+Environment="PATH=/opt/daimo/venv/bin"
+Environment="PYTHONUNBUFFERED=1"
+ExecStart=/opt/daimo/venv/bin/python -m apps.scheduler.run
+Restart=always
+RestartSec=15
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+# Security hardening
+CapabilityBoundingSet=CAP_IPC_LOCK
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/daimo /var/lib/daimo /opt/daimo/logs /opt/daimo/static/mockups
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RemoveIPC=true
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+# Resource limits
+MemoryMax=2G
+CPUQuota=50%
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=daimo-jobs
+
+[Install]
+WantedBy=multi-user.target

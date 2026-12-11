@@ -8,6 +8,7 @@ from dataclasses import dataclass
 from apps.llm.gateway import LLMGateway, LLMRequest
 from apps.llm.prompts import get_prompt
 from apps.llm.schemas import LLMSchemaValidator, EmailSubjectSchema, EmailOpenerSchema
+from apps.api.settings_sync import get_mockup_base_url
 
 logger = logging.getLogger(__name__)
 
@@ -456,10 +457,12 @@ English translation:"""
 # Convenience function
 async def compose_email_sequence(
     facts: VerifiedFacts,
-    mockup_url: str,
+    mockup_slug: str,
     campaign_id: str,
     variant_count: int = 2,
 ) -> List[EmailDraft]:
-    """Compose a full 3-step email sequence."""
+    """Compose a full 3-step email sequence using mockup slug."""
+    mockup_base_url = await get_mockup_base_url()
+    mockup_url = f"{mockup_base_url}/p/{mockup_slug}"
     composer = EmailComposer()
     return await composer.compose_sequence(facts, mockup_url, campaign_id, variant_count)

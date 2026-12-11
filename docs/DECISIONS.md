@@ -223,3 +223,46 @@ None yet - starting fresh implementation
 - Fixed duplicate `Any` import in system.py
 - Fixed duplicate `DealStage` entry in `__all__` in __init__.py
 
+
+## Decision 14: Local-First Deployment Strategy (2-Month Local Dev → Oracle Cloud)
+
+**Status**: CONFIRMED
+
+**Decision**: Develop and test locally for 2 months on laptop, then migrate to Oracle Cloud ARM64 VM. All configuration via BASE_URL/MOCKUP_BASE_URL settings for seamless migration.
+
+**Rationale**:
+- Faster iteration cycle locally (no SSH, no cloud costs during development)
+- Zero monthly spend requirement met
+- Identical business logic runs both locally and in cloud
+- SQLite database portable via scp
+- Mockup HTML files are self-contained (inline CSS, relative paths)
+
+**Key Implementation Details**:
+- **Local URLs**: `BASE_URL=http://localhost:8001`, `MOCKUP_BASE_URL=http://localhost:8002`
+- **Cloud URLs**: `BASE_URL=https://crm.daimoarc.com`, `MOCKUP_BASE_URL=https://preview.daimoarc.com`
+- **Settings sync**: `.env` values propagate to database on startup via `apps/api/settings_sync.py`
+- **All link generation uses settings**: unsubscribe links, mockup preview URLs, email content links
+- **Database path**: `./daimo.db` locally, `/var/lib/daimo/daimo.db` on VM
+- **Mockup storage**: `./static/mockups/` locally, `/opt/daimo/static/mockups/` on VM (served by Caddy)
+- **Process management**: Manual scripts locally (`dev_start.sh`, `dev_stop.sh`), systemd in cloud
+- **Reverse proxy**: None locally (direct FastAPI), Caddy with auto-HTTPS in cloud
+- **HTTPS**: HTTP only locally (or mkcert), mandatory HTTPS via Caddy in cloud
+- **Telegram**: Separate test bot locally, production bot in cloud (never run both)
+- **IMAP/SMTP**: Same mailbox host credentials both environments — **never run simultaneously**
+
+**Files Created for This Decision**:
+- `docs/LOCAL_TO_CLOUD_MIGRATION.md` — Step-by-step migration guide
+- `docs/SETUP.md` — Complete Oracle VM setup guide
+- `docs/Caddyfile` — Production Caddy configuration
+- `scripts/daimo-web.service` — systemd unit for FastAPI
+- `scripts/daimo-jobs.service` — systemd unit for APScheduler
+- `scripts/daimo-backup.service` — systemd unit for daily backup
+- `scripts/daimo-backup.timer` — systemd timer (daily 03:00)
+- `scripts/hardening.sh` — System hardening (UFW, fail2ban, SSH, kernel)
+- `scripts/install_daimo.sh` — Application installation script
+- `scripts/daily_backup.sh` — Production backup script
+- `scripts/restore_backup.sh` — Production restore script
+- `scripts/check_health.sh` — Health check script
+- `scripts/dev_backup.sh` — Local backup (updated for correct DB path)
+- `scripts/dev_restore.sh` — Local restore (updated for correct DB path)
+

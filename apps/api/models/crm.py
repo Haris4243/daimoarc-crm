@@ -188,3 +188,19 @@ class Activity(Base, TimestampMixin):
     context = Column(JSON, nullable=True)  # extra data
 
     # Relationships are dynamic via property
+
+
+class Note(Base, TimestampMixin):
+    """Note/annotation on companies, deals, projects, contacts, tasks."""
+
+    __tablename__ = "notes"
+
+    note_id = Column(String(36), primary_key=True, default=lambda: str(uuid4()))
+
+    # Polymorphic relation
+    related_type = Column(String(50), nullable=False)  # company, deal, project, contact, task
+    related_id = Column(String(36), nullable=False)
+
+    content = Column(Text, nullable=False)
+    author = Column(String(100), nullable=True)
+    is_pinned = Column(Boolean, default=False, nullable=False)

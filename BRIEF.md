@@ -257,10 +257,39 @@ Single-user authentication (strong password hash, secure session cookies, CSRF p
 - Do not store raw IP addresses (hashed only), no personal data beyond what is needed for outreach, and never store payment-card data or passwords anywhere.
 
 --------------------------------------------------------------------
-18. DEPLOYMENT
+18. DEPLOYMENT STRATEGY (LOCAL FIRST → ORACLE CLOUD)
 --------------------------------------------------------------------
+**DEPLOYMENT PHASES:**
+1. **Local Development & Testing (Months 1-2)** — Run entirely on developer laptop (Windows/macOS/Linux). No Caddy, no systemd, no HTTPS. FastAPI runs directly on `http://localhost:8001` (dashboard) and `http://localhost:8002` (mockups). SQLite at `./data/daimo.db`. Mockups served from `./static/mockups/`. All business logic identical to production.
+2. **Oracle Cloud Production (Month 3+)** — Deploy to Oracle Always Free ARM64 VM (Milan) per original spec: Caddy reverse proxy with auto-HTTPS for `crm.daimoarc.com` / `preview.daimoarc.com`, systemd services, UFW/fail2ban hardening, nightly backups.
+
+**KEY DIFFERENCES LOCAL vs CLOUD:**
+
+| Aspect | Local (Dev) | Cloud (Prod) |
+|--------|-------------|--------------|
+| Reverse Proxy | None (direct FastAPI) | Caddy + auto-HTTPS (Let's Encrypt) |
+| Process Manager | Manual / `honcho` / scripts | systemd (4 units: web, jobs, backup, backup.timer) |
+| HTTPS | HTTP only (or `mkcert` for local TLS) | Mandatory (Caddy auto) |
+| DNS | `localhost` or `/etc/hosts` entries | `crm.daimoarc.com`, `preview.daimoarc.com` A records |
+| Database Path | `./data/daimo.db` | `/var/lib/daimo/daimo.db` |
+| Mockup Storage | `./static/mockups/` | `/opt/daimo/static/mockups/` (served by Caddy) |
+| Backups | Manual script (`scripts/dev_backup.sh`) | systemd timer (daily 03:00, 7 daily + 4 weekly) |
+| Hardening | Not needed | UFW, fail2ban, SSH hardening |
+| SMTP/IMAP | Mailbox host (587/993) — **same** | Mailbox host (587/993) — **same** |
+| Telegram | **Separate test bot** (or notifier disabled) | Production bot (bound chat_id) |
+| Base URLs | `BASE_URL=http://localhost:8001`<br>`MOCKUP_BASE_URL=http://localhost:8002` | `BASE_URL=https://crm.daimoarc.com`<br>`MOCKUP_BASE_URL=https://preview.daimoarc.com` |
+
+**DATA CONSISTENCY GUARANTEES:**
+- All generated links (mockup URLs, unsubscribe links, email content links) use **configurable `BASE_URL` / `MOCKUP_BASE_URL` settings** (stored in `settings` table + `.env`). No hardcoded domains anywhere.
+- Mockup HTML files are **self-contained** (inline CSS, no external assets) — copy `static/mockups/` folder 1:1 during migration.
+- Database is **portable SQLite** — `scp data/daimo.db` to cloud, runs unchanged.
+- **Never run local + cloud simultaneously** on same mailbox (IMAP conflict) or same Telegram bot (webhook/polling conflict).
+
+**MIGRATION PROCEDURE:** Documented in `docs/LOCAL_TO_CLOUD_MIGRATION.md` (step-by-step, zero data loss).
+
 - Provide an idempotent install/update script (or Makefile), systemd unit files, a Caddyfile for crm.daimoarc.com and preview.daimoarc.com, and docs/SETUP.md listing every manual step I must do, in order: Oracle ingress rules for 80/443, DNS A records for the two subdomains, SPF/DKIM/DMARC records, filling .env (SMTP/IMAP host and credentials, Gemini/Groq/OpenRouter keys, Telegram bot token), binding Telegram, first login, and a first dry run.
 - Support a --dry-run / DRY_RUN=1 mode across the whole pipeline (no real sends, writes the would-be emails to the outbox log) and a seed-data command that creates realistic fake leads for UI testing.
+- **Local dev scripts:** `scripts/dev_start.sh`, `scripts/dev_stop.sh`, `scripts/dev_backup.sh`, `scripts/dev_restore.sh` for laptop development.
 
 --------------------------------------------------------------------
 19. TESTING AND QUALITY BAR

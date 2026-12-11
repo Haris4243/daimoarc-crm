@@ -13,6 +13,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from apps.api.models import Company, Mockup as MockupModel, MockupVariant as MockupVariantModel
 from apps.api import database as db_module
+from apps.api.settings_sync import get_mockup_base_url
 
 logger = logging.getLogger(__name__)
 
@@ -119,13 +120,13 @@ class MockupGenerator:
             niche = template_niche or (company.niche.value if company.niche else "trades")
             template_config = self.get_template_config(niche)
 
-            # Generate HTML content
-            html_content = self._render_mockup(company, template_config, customizations)
-
             # Create mockup directory
             slug = f"{uuid.uuid4().hex[:8]}-{company.business_name.lower().replace(' ', '-').replace("'", '')}"
             mockup_dir = self.storage_path / slug
             mockup_dir.mkdir(parents=True, exist_ok=True)
+
+            # Generate HTML content
+            html_content = await self._render_mockup(company, template_config, customizations, slug=slug)
 
             # Save main mockup file
             main_html_path = mockup_dir / "index.html"
@@ -154,7 +155,7 @@ class MockupGenerator:
 
             # Generate variants if requested
             if variant_count > 1:
-                variants = self._generate_variants(company, template_config, mockup.mockup_id, variant_count - 1, mockup_dir)
+                variants = await self._generate_variants(company, template_config, mockup.mockup_id, variant_count - 1, mockup_dir, slug)
                 for variant in variants:
                     db.add(variant)
 
@@ -171,14 +172,15 @@ class MockupGenerator:
                 size_kb=size_kb
             )
 
-    def _render_mockup(
+    async def _render_mockup(
         self,
         company: Company,
         template_config: Dict[str, Any],
         customizations: Optional[Dict[str, Any]] = None,
         edit_mode: bool = False,
         edit_url: str = "",
-        preview_url: str = ""
+        preview_url: str = "",
+        slug: str = ""
     ) -> str:
         """Render HTML mockup from Jinja2 template."""
         niche = template_config.get("name", "trades").lower().replace(" template", "").replace(" ", "_")
@@ -215,6 +217,11 @@ class MockupGenerator:
             services_list = customizations.get("services_list", template_config.get("sections", []))
             testimonials_data = []
 
+        # Get preview URL from settings if not provided
+        if not preview_url and slug:
+            mockup_base_url = await get_mockup_base_url()
+            preview_url = f"{mockup_base_url}/p/{slug}"
+
         context = {
             # Company data
             "business_name": company.business_name or "Your Business",
@@ -244,7 +251,7 @@ class MockupGenerator:
             "footer_tagline": customizations.get("footer_tagline", ""),
 
             # Meta
-            "slug": customizations.get("slug", ""),
+            "slug": customizations.get("slug", slug),
             "current_year": datetime.utcnow().year,
             "meta_description": customizations.get("meta_description", f"Professional services in {company.city or 'your city'}"),
 
@@ -256,13 +263,14 @@ class MockupGenerator:
 
         return template.render(**context)
 
-    def _generate_variants(
+    async def _generate_variants(
         self,
         company: Company,
         template_config: Dict[str, Any],
         mockup_id: str,
         variant_count: int,
-        mockup_dir: Path
+        mockup_dir: Path,
+        slug: str
     ) -> List[MockupVariantModel]:
         """Generate A/B test variants with different hero copy, colors, or layouts."""
         variants = []
@@ -307,10 +315,11 @@ class MockupGenerator:
             variant_customizations = {**variant_config["changes"]}
 
             # Render variant HTML
-            variant_html = self._render_mockup(
+            variant_html = await self._render_mockup(
                 company,
                 template_config,
-                customizations=variant_customizations
+                customizations=variant_customizations,
+                slug=slug
             )
 
             # Save variant file
@@ -363,7 +372,7 @@ class MockupGenerator:
             template_config = self.get_template_config(mockup.niche_template)
 
             # Re-render with customizations
-            html_content = self._render_mockup(company, template_config, customizations)
+            html_content = await self._render_mockup(company, template_config, customizations, slug=mockup.slug)
 
             # Save updated file
             mockup_dir = self.storage_path / mockup.slug

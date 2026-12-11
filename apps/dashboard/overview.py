@@ -318,8 +318,7 @@ async def overview_dashboard(
         "total_pipeline_value": total_pipeline,
     }
 
-    return templates.TemplateResponse("overview/index.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "overview/index.html", {
         "user": current_user,
         "funnel": funnel,
         "email_metrics": email_metrics,
@@ -327,8 +326,7 @@ async def overview_dashboard(
         "pipeline_counts": pipeline_counts,
         "revenue": revenue,
         "alerts": alerts,
-        "quick_stats": quick_stats,
-    })
+        "quick_stats": quick_stats})
 
 
 @router.get("/stats-cards", response_class=HTMLResponse)
@@ -387,8 +385,7 @@ async def overview_stats_cards(
         )
     ))
 
-    return templates.TemplateResponse("overview/_stats_cards.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "overview/_stats_cards.html", {
         "total_sent": total_sent or 0,
         "total_replied": total_replied or 0,
         "reply_rate": round(reply_rate, 1),
@@ -397,5 +394,4 @@ async def overview_stats_cards(
         "total_pipeline": sum(pipeline_value.values()),
         "revenue_this_month": revenue_this_month or 0,
         "mrr": mrr or 0,
-        "overdue_tasks": overdue_tasks or 0,
-    })
+        "overdue_tasks": overdue_tasks or 0})

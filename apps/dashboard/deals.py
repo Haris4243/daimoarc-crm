@@ -54,14 +54,12 @@ async def deals_kanban(
     # Get counts
     counts = {stage: len(deals) for stage, deals in deals_by_stage.items()}
 
-    return templates.TemplateResponse("deals/kanban.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "deals/kanban.html", {
         "user": current_user,
         "deals_by_stage": deals_by_stage,
         "pipeline_value": pipeline_value,
         "counts": counts,
-        "stages": stages,
-    })
+        "stages": stages})
 
 
 @router.get("/{deal_id}", response_class=HTMLResponse)
@@ -153,8 +151,7 @@ async def deal_detail(
     # Available services for checkboxes
     services = list(DealService)
 
-    return templates.TemplateResponse("deals/detail.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "deals/detail.html", {
         "user": current_user,
         "deal": deal,
         "inbound": inbound,
@@ -163,8 +160,7 @@ async def deal_detail(
         "notes": notes,
         "stages": stages,
         "services": services,
-        "now": datetime.utcnow(),
-    })
+        "now": datetime.utcnow()})
 
 
 @router.get("/create", response_class=HTMLResponse)
@@ -206,16 +202,14 @@ async def create_deal_form(
     stages = list(DealStage)
     services = list(DealService)
 
-    return templates.TemplateResponse("deals/create.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "deals/create.html", {
         "user": current_user,
         "inbound": inbound,
         "company": company,
         "contact": contact,
         "companies": companies,
         "stages": stages,
-        "services": services,
-    })
+        "services": services})
 
 
 @router.post("/create", response_class=HTMLResponse)
@@ -408,10 +402,8 @@ async def update_deal_stage(
     )
     deal = result.scalar_one_or_none()
 
-    return templates.TemplateResponse("deals/_card.html", {
-        "request": request,
-        "deal": deal,
-    })
+    return templates.TemplateResponse(request, "deals/_card.html", {
+        "deal": deal})
 
 
 @router.post("/{deal_id}/update", response_class=HTMLResponse)
@@ -487,13 +479,11 @@ async def update_deal(
     )
     notes_list = result.scalars().all()
 
-    return templates.TemplateResponse("deals/_detail_content.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "deals/_detail_content.html", {
         "deal": deal,
         "tasks": tasks,
         "notes": notes_list,
-        "now": datetime.utcnow(),
-    })
+        "now": datetime.utcnow()})
 
 
 @router.post("/{deal_id}/add-note", response_class=HTMLResponse)
@@ -523,11 +513,9 @@ async def add_deal_note(
     await db.commit()
 
     # Return new note partial
-    return templates.TemplateResponse("deals/_note.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "deals/_note.html", {
         "note": activity,
-        "now": datetime.utcnow(),
-    })
+        "now": datetime.utcnow()})
 
 
 @router.get("/{deal_id}/tasks", response_class=HTMLResponse)
@@ -550,11 +538,9 @@ async def deal_tasks(
     )
     tasks = result.scalars().all()
 
-    return templates.TemplateResponse("deals/_tasks.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "deals/_tasks.html", {
         "tasks": tasks,
-        "now": datetime.utcnow(),
-    })
+        "now": datetime.utcnow()})
 
 
 @router.post("/{deal_id}/tasks", response_class=HTMLResponse)
@@ -611,11 +597,9 @@ async def create_deal_task(
     )
     tasks = result.scalars().all()
 
-    return templates.TemplateResponse("deals/_tasks.html", {
-        "request": request,
+    return templates.TemplateResponse(request, "deals/_tasks.html", {
         "tasks": tasks,
-        "now": datetime.utcnow(),
-    })
+        "now": datetime.utcnow()})
 
 
 @router.post("/tasks/{task_id}/complete", response_class=JSONResponse)

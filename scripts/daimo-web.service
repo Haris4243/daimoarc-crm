@@ -1,0 +1,48 @@
+[Unit]
+Description=DaimoArc CRM Web Dashboard
+Documentation=https://github.com/Haris4243/daimoarc-crm
+After=network.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=daimo
+Group=daimo
+WorkingDirectory=/opt/daimo
+Environment="PATH=/opt/daimo/venv/bin"
+Environment="PYTHONUNBUFFERED=1"
+ExecStart=/opt/daimo/venv/bin/uvicorn apps.dashboard.main:app --host 0.0.0.0 --port 8001 --workers 1
+Restart=always
+RestartSec=10
+StartLimitIntervalSec=60
+StartLimitBurst=3
+
+# Security hardening
+CapabilityBoundingSet=CAP_IPC_LOCK CAP_NET_BIND_SERVICE
+NoNewPrivileges=true
+PrivateTmp=true
+PrivateDevices=true
+ProtectSystem=strict
+ProtectHome=true
+ReadWritePaths=/opt/daimo /var/lib/daimo /opt/daimo/logs /opt/daimo/static/mockups
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictNamespaces=true
+RestrictRealtime=true
+RestrictSUIDSGID=true
+RemoveIPC=true
+SystemCallFilter=@system-service
+SystemCallErrorNumber=EPERM
+
+# Resource limits (adjust based on VM)
+MemoryMax=4G
+CPUQuota=80%
+
+# Logging
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=daimo-web
+
+[Install]
+WantedBy=multi-user.target

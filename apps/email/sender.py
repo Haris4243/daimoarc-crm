@@ -17,6 +17,7 @@ import aiosmtplib
 from apps.api.models.outbound_messages import OutboundMessage, MessageStatus
 from apps.api.models.suppression_list import SuppressionList
 from apps.email.unsubscribe import generate_unsubscribe_token
+from apps.api.settings_sync import get_base_url
 
 logger = logging.getLogger(__name__)
 
@@ -249,7 +250,7 @@ class EmailSender:
         await self._apply_spacing()
 
         # Build email
-        email_msg = self._build_email(message, recipient_email)
+        email_msg = await self._build_email(message, recipient_email)
 
         # Send (or dry run)
         if self.config.dry_run:
@@ -295,7 +296,7 @@ class EmailSender:
                 logger.debug(f"Spacing: waiting {wait:.1f} minutes")
                 await asyncio.sleep(wait * 60)
 
-    def _build_email(self, message: OutboundMessage, recipient_email: str) -> EmailMessage:
+    async def _build_email(self, message: OutboundMessage, recipient_email: str) -> EmailMessage:
         """Build EmailMessage with proper headers."""
         msg = EmailMessage()
 
@@ -317,26 +318,28 @@ class EmailSender:
                 message.contact_id or message.company_id,
                 recipient_email,
             )
-            unsubscribe_url = f"https://crm.daimoarc.com/unsubscribe/{unsubscribe_token}"
+            base_url = await get_base_url()
+            unsubscribe_url = f"{base_url}/unsubscribe/{unsubscribe_token}"
             msg["List-Unsubscribe"] = f"<{unsubscribe_url}>"
             msg["List-Unsubscribe-Post"] = "List-Unsubscribe=One-Click"
 
         # Body - Italian with unsubscribe footer
-        unsubscribe_footer = self._build_unsubscribe_footer(message)
+        unsubscribe_footer = await self._build_unsubscribe_footer(message)
         body_with_footer = message.body_it + "\n\n---\n" + unsubscribe_footer
 
         msg.set_content(body_with_footer, subtype="plain", charset="utf-8")
 
         return msg
 
-    def _build_unsubscribe_footer(self, message: OutboundMessage) -> str:
+    async def _build_unsubscribe_footer(self, message: OutboundMessage) -> str:
         """Build Italian unsubscribe footer."""
         if message.company_id:
             token = generate_unsubscribe_token(
                 message.contact_id or message.company_id,
                 message.contact.email if message.contact else "unknown@example.com",
             )
-            url = f"https://crm.daimoarc.com/unsubscribe/{token}"
+            base_url = await get_base_url()
+            url = f"{base_url}/unsubscribe/{token}"
             return (
                 "Se non desidera ricevere ulteriori comunicazioni, "
                 f"può cancellarsi qui: {url}\n"
