@@ -15,11 +15,11 @@ if [ -z "$BACKUP_PATH" ]; then
 fi
 
 if [ ! -f "$BACKUP_PATH" ]; then
-    echo "ERROR: Backup file not found: $BACKUP_PATH"
+    echo "[ERROR] Backup file not found: $BACKUP_PATH"
     exit 1
 fi
 
-echo "⚠️  This will STOP all services and REPLACE the current database."
+echo "[WARN] This will STOP all services and REPLACE the current database."
 echo "Backup file: $BACKUP_PATH"
 echo "Target: /var/lib/daimo/daimo.db"
 read -p "Are you sure? Type 'yes' to confirm: " CONFIRM
@@ -29,22 +29,22 @@ if [ "$CONFIRM" != "yes" ]; then
     exit 1
 fi
 
-echo "🛑 Stopping services..."
+echo "[STOP] Stopping services..."
 systemctl stop daimo-web daimo-jobs
 
-echo "💾 Backing up current database (just in case)..."
+echo "[INFO] Backing up current database (just in case)..."
 CURRENT_BACKUP="/var/lib/daimo/daimo.db.$(date +%Y%m%d_%H%M%S).pre-restore"
 cp /var/lib/daimo/daimo.db "$CURRENT_BACKUP"
 echo "   Current DB saved to: $CURRENT_BACKUP"
 
-echo "📥 Restoring database from backup..."
+echo "[INFO] Restoring database from backup..."
 cp "$BACKUP_PATH" /var/lib/daimo/daimo.db
 chown daimo:daimo /var/lib/daimo/daimo.db
 
-echo "🚀 Starting services..."
+echo "[START] Starting services..."
 systemctl start daimo-web daimo-jobs
 
-echo "✅ Restore complete."
+echo "[OK] Restore complete."
 echo "   Restored from: $BACKUP_PATH"
 echo "   Previous DB saved as: $CURRENT_BACKUP"
 echo ""

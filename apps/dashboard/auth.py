@@ -45,10 +45,12 @@ async def require_auth(
 
 
 @router.get("/login", response_class=HTMLResponse)
-async def login_page(request: Request):
+async def login_page(request: Request, db: AsyncSession = Depends(get_db)):
     """Show login page."""
-    # Check if already logged in
-    # Note: we can't use Depends here easily for HTML response, so we check manually
+    # Check if already logged in - redirect to dashboard if authenticated
+    user = await get_current_user(request, db)
+    if user:
+        return RedirectResponse(url="/dashboard", status_code=302)
     return templates.TemplateResponse(request, "login.html", {})
 
 

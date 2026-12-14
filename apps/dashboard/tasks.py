@@ -11,7 +11,7 @@ from sqlalchemy.orm import joinedload, selectinload
 
 from apps.dashboard.auth import get_current_user, require_auth
 from apps.api.database import get_db
-from apps.api.models.crm import Task, Project, Deal
+from apps.api.models.crm import Task, Project, Deal, TaskStatus
 from apps.api.models.companies import Company
 from apps.api.models.enums import TaskType, TaskPriority
 
@@ -35,8 +35,6 @@ async def tasks_list(
     user=Depends(get_current_user),
 ):
     """List all tasks with filters."""
-    from apps.api.models.crm import TaskStatus
-
     stmt = select(Task).options(
         joinedload(Task.project).joinedload(Project.company),
         joinedload(Task.deal).joinedload(Deal.company),
@@ -203,8 +201,6 @@ async def task_detail(
     user=Depends(get_current_user),
 ):
     """Task detail page."""
-    from apps.api.models.crm import TaskStatus
-
     stmt = select(Task).options(
         joinedload(Task.project).joinedload(Project.company),
         joinedload(Task.deal).joinedload(Deal.company),
@@ -249,8 +245,6 @@ async def update_task_status(
     user=Depends(get_current_user),
 ):
     """Update task status (HTMX)."""
-    from apps.api.models.crm import TaskStatus
-
     stmt = select(Task).where(Task.task_id == task_id)
     result = await db.execute(stmt)
     task = result.scalars().first()

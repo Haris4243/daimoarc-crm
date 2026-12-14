@@ -13,7 +13,7 @@ from apps.api.database import get_db
 from apps.api.models import (
     Company, Contact, LeadTier, NicheCategory, CompanyStatus, City,
     OutboundMessage, InboundMessage, MessageStatus, Deal, DealStage,
-    Project, Task, Note
+    Project, Task
 )
 from apps.dashboard.auth import get_current_user, require_auth
 

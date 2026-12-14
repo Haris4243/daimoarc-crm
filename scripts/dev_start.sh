@@ -7,11 +7,11 @@ set -e
 PROJECT_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 cd "$PROJECT_ROOT"
 
-echo "🚀 Starting DaimoArc local development stack..."
+echo "Starting DaimoArc local development stack..."
 
 # Check .env exists
 if [ ! -f .env ]; then
-    echo "❌ .env not found. Copy .env.example and fill in credentials."
+    echo "[FAIL] .env not found. Copy .env.example and fill in credentials."
     exit 1
 fi
 
@@ -24,17 +24,24 @@ set +a
 export BASE_URL="${BASE_URL:-http://localhost:8001}"
 export MOCKUP_BASE_URL="${MOCKUP_BASE_URL:-http://localhost:8002}"
 
-echo "📋 Configuration:"
+echo "Configuration:"
 echo "   BASE_URL         = $BASE_URL"
 echo "   MOCKUP_BASE_URL  = $MOCKUP_BASE_URL"
 
-# Use venv executables directly (Windows Git Bash)
-VENV_PYTHON=".venv/Scripts/python.exe"
-VENV_UVICORN=".venv/Scripts/uvicorn.exe"
+# Detect OS and set venv paths
+if [[ "$OSTYPE" == "msys"* ]] || [[ "$OSTYPE" == "win32" ]]; then
+    # Windows Git Bash / WSL
+    VENV_PYTHON=".venv/Scripts/python.exe"
+    VENV_UVICORN=".venv/Scripts/uvicorn.exe"
+else
+    # Linux / macOS / Unix
+    VENV_PYTHON=".venv/bin/python"
+    VENV_UVICORN=".venv/bin/uvicorn"
+fi
 
 if [ ! -f "$VENV_PYTHON" ] || [ ! -f "$VENV_UVICORN" ]; then
-    echo "❌ Virtual environment not found at .venv/Scripts/"
-    echo "   Run: python -m venv .venv && .venv/Scripts/pip install -r requirements.txt"
+    echo "[FAIL] Virtual environment not found at .venv/"
+    echo "   Run: python -m venv .venv && .venv/bin/pip install -r requirements.txt"
     exit 1
 fi
 
@@ -42,7 +49,7 @@ fi
 mkdir -p data static/mockups logs
 
 # Run database initialization
-echo "🔧 Initializing database..."
+echo "[INFO] Initializing database..."
 "$VENV_PYTHON" -c "import asyncio; from apps.api.database import init_db; asyncio.run(init_db())"
 
 # Function to start a service in background
@@ -52,16 +59,16 @@ start_service() {
     local log_file="logs/${name}.log"
     local pid_file="logs/${name}.pid"
 
-    echo "▶️  Starting $name..."
+    echo "[START] $name..."
     nohup $cmd >> "$log_file" 2>&1 &
     local pid=$!
     echo $pid > "$pid_file"
     echo "   PID: $pid, Log: $log_file"
     sleep 1
     if kill -0 $pid 2>/dev/null; then
-        echo "   ✅ $name started"
+        echo "   [OK] $name started"
     else
-        echo "   ❌ $name failed (check $log_file)"
+        echo "   [FAIL] $name failed (check $log_file)"
         exit 1
     fi
 }
@@ -80,15 +87,15 @@ start_service "scheduler" \
     "$VENV_PYTHON -m apps.scheduler.run"
 
 echo ""
-echo "✅ All services started!"
+echo "All services started!"
 echo ""
-echo "📍 Dashboard:     $BASE_URL"
-echo "📍 Mockups:       $MOCKUP_BASE_URL/p/<slug>"
-echo "📍 Health check:  $BASE_URL/health"
+echo "Dashboard:     $BASE_URL"
+echo "Mockups:       $MOCKUP_BASE_URL/p/<slug>"
+echo "Health check:  $BASE_URL/health"
 echo ""
-echo "📝 Logs in: ./logs/"
+echo "Logs in: ./logs/"
 echo "   - web.log"
 echo "   - mockups.log"
 echo "   - scheduler.log"
 echo ""
-echo "🛑 To stop: ./scripts/dev_stop.sh"
+echo "To stop: ./scripts/dev_stop.sh"

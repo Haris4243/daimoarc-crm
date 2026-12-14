@@ -7,38 +7,38 @@ set -e
 PROJECT_ROOT="/opt/daimo"
 cd "$PROJECT_ROOT"
 
-echo "🚀 Installing DaimoArc CRM..."
+echo "[INFO] Installing DaimoArc CRM..."
 
 # 1. Create virtual environment
-echo "🐍 Creating Python virtual environment..."
+echo "[INFO] Creating Python virtual environment..."
 python3.12 -m venv "$PROJECT_ROOT/venv"
 "$PROJECT_ROOT/venv/bin/pip" install --upgrade pip setuptools wheel
 
 # 2. Install Python dependencies
-echo "📦 Installing Python dependencies..."
+echo "[INFO] Installing Python dependencies..."
 "$PROJECT_ROOT/venv/bin/pip" install -r requirements.txt
 
 # 3. Set up .env file
-echo "⚙️ Setting up environment configuration..."
+echo "[INFO] Setting up environment configuration..."
 if [ ! -f "$PROJECT_ROOT/.env" ]; then
     cp "$PROJECT_ROOT/.env.example" "$PROJECT_ROOT/.env"
-    echo "   Created .env from .env.example — EDIT IT with real credentials!"
+    echo "   Created .env from .env.example - EDIT IT with real credentials!"
     echo "   Required: SMTP/IMAP credentials, LLM API keys, Telegram bot token"
 else
     echo "   .env already exists, skipping..."
 fi
 
 # 4. Create required directories
-echo "📁 Creating required directories..."
+echo "[INFO] Creating required directories..."
 mkdir -p "$PROJECT_ROOT/data" "$PROJECT_ROOT/logs" "$PROJECT_ROOT/static/mockups" "$PROJECT_ROOT/backups"
 chmod 750 "$PROJECT_ROOT/data" "$PROJECT_ROOT/logs" "$PROJECT_ROOT/static/mockups" "$PROJECT_ROOT/backups"
 
 # 5. Run database migrations
-echo "🗄️ Running database migrations..."
+echo "[INFO] Running database migrations..."
 "$PROJECT_ROOT/venv/bin/alembic" upgrade head
 
 # 6. Initialize database (creates tables, seeds cities, etc.)
-echo "🔧 Initializing database..."
+echo "[INFO] Initializing database..."
 "$PROJECT_ROOT/venv/bin/python" -c "
 import asyncio
 from apps.api.database import init_db
@@ -46,10 +46,10 @@ asyncio.run(init_db())
 "
 
 # 7. Set permissions
-echo "🔐 Setting permissions..."
+echo "[INFO] Setting permissions..."
 chmod 600 "$PROJECT_ROOT/.env" 2>/dev/null || true
 
-echo "✅ Installation complete!"
+echo "[OK] Installation complete!"
 echo ""
 echo "Next steps:"
 echo "  1. Edit .env with all credentials: vim $PROJECT_ROOT/.env"

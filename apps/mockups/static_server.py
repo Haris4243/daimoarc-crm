@@ -24,7 +24,8 @@ async def serve_mockup(slug: str):
     if not all(c.isalnum() or c in "-_" for c in slug):
         return HTMLResponse("<h1>404 Not Found</h1>", status_code=404)
 
-    file_path = STATIC_DIR / f"{slug}.html"
+    # Path structure: STATIC_DIR/slug/index.html
+    file_path = STATIC_DIR / slug / "index.html"
     if not file_path.exists():
         return HTMLResponse("<h1>404 Mockup Not Found</h1>", status_code=404)
 

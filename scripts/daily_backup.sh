@@ -40,6 +40,6 @@ ls -t "$BACKUP_DIR"/logs_*.tar.gz 2>/dev/null | tail -n +8 | xargs -r rm -f
 # This is handled by the timer running daily; we just keep 7 daily
 
 echo "[$(date)] Backup complete. Files in $BACKUP_DIR:"
-ls -lh "$BACKUP_DIR" | grep "$DATE" || echo "  (no new files for today)"
+ls -lh "$BACKUP_DIR" | grep -E "daimo_|logs_" || echo "  (no new files for today)"
 
 exit 0

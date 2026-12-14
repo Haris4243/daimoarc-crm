@@ -20,8 +20,11 @@ async def db_session():
     """Create a fresh database for each test."""
     await init_db()
     async for session in get_db():
-        # Clear all tables before test
-        from apps.api.models import Task, Project, Deal, Company, Milestone, Payment, Retainer
+        # Clear all tables before test (child tables first due to FK constraints)
+        from apps.api.models import (
+            Task, Project, Deal, Company, Milestone, Payment, Retainer,
+            MockupVariant, Mockup, MockupVisit, MockupApproval, OutboundMessage
+        )
         from sqlalchemy import delete
         await session.execute(delete(Task))
         await session.execute(delete(Milestone))
@@ -29,6 +32,11 @@ async def db_session():
         await session.execute(delete(Retainer))
         await session.execute(delete(Project))
         await session.execute(delete(Deal))
+        await session.execute(delete(OutboundMessage))
+        await session.execute(delete(MockupVisit))
+        await session.execute(delete(MockupApproval))
+        await session.execute(delete(MockupVariant))
+        await session.execute(delete(Mockup))
         await session.execute(delete(Company))
         await session.commit()
         yield session

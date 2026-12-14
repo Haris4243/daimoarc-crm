@@ -17,7 +17,9 @@ from apps.api.settings_sync import get_mockup_base_url
 
 logger = logging.getLogger(__name__)
 
-MOCKUP_STORAGE_PATH = "data/mockups"
+# Storage path for generated mockups - used by static_server.py
+# Local dev: ./static/mockups, Production: /var/lib/daimo/static/mockups or similar
+MOCKUP_STORAGE_PATH = os.getenv("MOCKUP_STORAGE_PATH", "static/mockups")
 TEMPLATE_ASSETS_PATH = "apps/mockups/template_assets"
 
 

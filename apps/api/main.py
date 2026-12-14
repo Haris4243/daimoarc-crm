@@ -38,6 +38,11 @@ app = FastAPI(
 # Session middleware for flash messages etc.
 app.add_middleware(SessionMiddleware, secret_key="dev-secret-change-in-production")
 
+# Health check endpoint (before dashboard router to avoid shadowing)
+@app.get("/health")
+async def health():
+    return {"status": "ok"}
+
 # Include routers
 app.include_router(dashboard_router)
 app.include_router(auth_router)
@@ -46,19 +51,6 @@ app.include_router(mockups_router)
 app.include_router(public_router)
 app.include_router(validation_router)
 app.include_router(unsubscribe_router)
-
-
-# Root redirect to dashboard (now at /)
-# The dashboard_router already handles GET / - remove this to avoid redirect loop
-# @app.get("/")
-# async def root():
-#     return RedirectResponse(url="/")
-
-
-# Health check
-@app.get("/health")
-async def health():
-    return {"status": "ok"}
 
 
 # Static files (for future use)
