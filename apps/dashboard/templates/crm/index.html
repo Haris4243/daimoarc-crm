@@ -1,15 +1,148 @@
 {% extends "dashboard.html" %}
 
-{% block title %}CRM - DaimoArc{% endblock %}
+{% block title %}CRM Overview - DaimoArc{% endblock %}
 
 {% block dashboard_content %}
 <div class="space-y-6">
     <!-- Page Header -->
-    <h1 class="text-2xl font-bold text-neutral-900">CRM</h1>
+    <h1 class="text-2xl font-bold text-neutral-900">CRM Overview</h1>
 
-    <!-- Placeholder Content -->
-    <div class="bg-white rounded-lg shadow-sm border border-neutral-200 p-6">
-        <p class="text-neutral-600">CRM management feature coming soon.</p>
+    <!-- Lead Summary -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div class="bg-white rounded-lg shadow-sm border border-neutral-200 p-4">
+            <p class="text-sm text-neutral-500">Total Leads</p>
+            <p class="text-2xl font-semibold text-neutral-900">{{ stats.total_leads or 0 }}</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-neutral-200 p-4">
+            <p class="text-sm text-neutral-500">Tier A (High Priority)</p>
+            <p class="text-2xl font-semibold text-green-600">{{ stats.tier_a or 0 }}</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-neutral-200 p-4">
+            <p class="text-sm text-neutral-500">Tier B (Medium Priority)</p>
+            <p class="text-2xl font-semibold text-blue-600">{{ stats.tier_b or 0 }}</p>
+        </div>
+    </div>
+
+    <!-- CRM Metrics -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="bg-white rounded-lg shadow-sm border border-neutral-200 p-4">
+            <p class="text-sm text-neutral-500">Deals</p>
+            <p class="text-2xl font-semibold text-neutral-900">{{ stats.total_deals or 0 }}</p>
+            <p class="text-xs text-neutral-500">Pipeline: €{{ "{:,.0f}".format(stats.pipeline_value or 0) }}</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-neutral-200 p-4">
+            <p class="text-sm text-neutral-500">Projects</p>
+            <p class="text-2xl font-semibold text-neutral-900">{{ stats.total_projects or 0 }}</p>
+            <p class="text-xs text-neutral-500">Active: {{ active_projects or 0 }}</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-neutral-200 p-4">
+            <p class="text-sm text-neutral-500">MRR (Monthly Recurring)</p>
+            <p class="text-2xl font-semibold text-primary-600">€{{ "{:,.0f}".format(stats.mrr or 0) }}</p>
+            <p class="text-xs text-neutral-500">ARR: €{{ "{:,.0f}".format(stats.arr or 0) }}</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-neutral-200 p-4">
+            <p class="text-sm text-neutral-500">Overdue Tasks</p>
+            <p class="text-2xl font-semibold text-red-600">{{ task_summary.overdue or 0 }}</p>
+            <p class="text-xs text-neutral-500">{{ task_summary.pending or 0 }} pending</p>
+        </div>
+    </div>
+
+    <!-- Quick Links Grid -->
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+        <!-- Deals Kanban -->
+        <div class="bg-white rounded-lg border border-neutral-200 p-4">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-lg font-semibold text-neutral-900">Deals Pipeline</h2>
+                <a href="/deals" class="text-sm text-primary-600 hover:text-primary-700">View All →</a>
+            </div>
+            <div class="space-y-2">
+                {% for stage, data in deals_by_stage.items() %}
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-neutral-600">{{ stage.replace('_', ' ').title() }}</span>
+                    <span class="text-sm font-medium text-neutral-900">
+                        {{ data.count }} • €{{ "{:,.0f}".format(data.value) }}
+                    </span>
+                </div>
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Projects -->
+        <div class="bg-white rounded-lg border border-neutral-200 p-4">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-lg font-semibold text-neutral-900">Projects</h2>
+                <a href="/projects" class="text-sm text-primary-600 hover:text-primary-700">View All →</a>
+            </div>
+            <div class="space-y-2">
+                {% for status, count in projects_by_status.items() %}
+                {% if count > 0 %}
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-neutral-600">{{ status.replace('_', ' ').title() }}</span>
+                    <span class="text-sm font-medium text-neutral-900">{{ count }}</span>
+                </div>
+                {% endif %}
+                {% endfor %}
+            </div>
+        </div>
+
+        <!-- Payments & Tasks -->
+        <div class="bg-white rounded-lg border border-neutral-200 p-4">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-lg font-semibold text-neutral-900">Payments</h2>
+                <a href="/payments" class="text-sm text-primary-600 hover:text-primary-700">View All →</a>
+            </div>
+            <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-neutral-600">Pending</span>
+                    <span class="text-sm font-medium text-neutral-900">{{ payment_summary.pending_count or 0 }}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-neutral-600">Paid This Month</span>
+                    <span class="text-sm font-medium text-green-600">€{{ "{:,.0f}".format(payment_summary.paid_amount or 0) }}</span>
+                </div>
+                {% if payment_summary.overdue_count > 0 %}
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-neutral-600">Overdue</span>
+                    <span class="text-sm font-medium text-red-600">{{ payment_summary.overdue_count }} (€{{ "{:,.0f}".format(payment_summary.overdue_amount or 0) }})</span>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+
+    <!-- Email Activity -->
+    <div class="bg-white rounded-lg border border-neutral-200 p-4">
+        <h2 class="text-lg font-semibold text-neutral-900 mb-4">Email Activity (Last 30 Days)</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-4 text-center">
+            <div>
+                <p class="text-2xl font-semibold text-neutral-900">{{ email_metrics.sent_30d or 0 }}</p>
+                <p class="text-xs text-neutral-500">Sent</p>
+            </div>
+            <div>
+                <p class="text-2xl font-semibold text-green-600">{{ email_metrics.replied_30d or 0 }}</p>
+                <p class="text-xs text-neutral-500">Replies</p>
+            </div>
+            <div>
+                <p class="text-2xl font-semibold text-blue-600">{{ email_metrics.reply_rate }}%</p>
+                <p class="text-xs text-neutral-500">Reply Rate</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- Action Buttons -->
+    <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <a href="/deals" class="bg-primary-600 text-white rounded-lg p-4 text-center hover:bg-primary-700 transition-colors">
+            <h3 class="font-semibold mb-1">View Deals Kanban</h3>
+            <p class="text-sm opacity-90">Drag and drop deals between stages</p>
+        </a>
+        <a href="/projects" class="bg-white border border-primary-600 text-primary-600 rounded-lg p-4 text-center hover:bg-primary-50 transition-colors">
+            <h3 class="font-semibold mb-1">View Projects</h3>
+            <p class="text-sm opacity-90">Track milestone progress and payments</p>
+        </a>
+        <a href="/tasks" class="bg-white border border-neutral-200 text-neutral-700 rounded-lg p-4 text-center hover:bg-neutral-50 transition-colors">
+            <h3 class="font-semibold mb-1">View Tasks</h3>
+            <p class="text-sm opacity-90">Review and manage reminders</p>
+        </a>
     </div>
 </div>
 {% endblock %}
