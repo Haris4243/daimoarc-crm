@@ -2,7 +2,7 @@
 from fastapi import APIRouter, Request, Depends, Form, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
-from sqlalchemy import select, desc
+from sqlalchemy import select, desc, func, and_
 from sqlalchemy.ext.asyncio import AsyncSession
 from typing import Optional
 from datetime import datetime
@@ -10,8 +10,8 @@ import json
 from itertools import groupby
 
 from apps.api.database import get_db
-from apps.api.models import User, Settings, SystemEvent
-from apps.dashboard.auth import get_current_user, require_auth
+from apps.api.models import User, Settings, SystemEvent, Company, LeadTier
+from apps.dashboard.auth import get_current_user, require_auth, get_user_context
 
 router = APIRouter(prefix="/settings", tags=["settings"])
 templates = Jinja2Templates(directory="apps/dashboard/templates")
@@ -136,8 +136,21 @@ async def settings_page(
     )
     recent_changes = events_result.scalars().all()
 
+    # Get stats for header (same pattern as dashboard_home)
+    total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
+    tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == LeadTier.TIER_A, Company.is_deleted == False)))
+    tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == LeadTier.TIER_B, Company.is_deleted == False)))
+
+    stats = {
+        "total_leads": total_leads or 0,
+        "tier_a": tier_a or 0,
+        "tier_b": tier_b or 0,
+    }
+
     return templates.TemplateResponse(request, "settings/index.html", {
-        "user": current_user,
+        "request": request,
+        "stats": stats,
+        "user": get_user_context(current_user),
         "grouped_settings": grouped_settings,
         "recent_changes": recent_changes})
 
@@ -281,4 +294,5 @@ async def settings_audit(
     events = events_result.scalars().all()
 
     return templates.TemplateResponse(request, "settings/_audit_log.html", {
+        "request": request,
         "events": events})

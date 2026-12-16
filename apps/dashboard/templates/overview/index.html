@@ -152,16 +152,21 @@
         <div class="overflow-x-auto">
             <div class="flex items-end gap-2 min-w-max" style="min-width: 600px;">
                 {% set funnel_steps = [
-                    ('scraped', 'Scraped'),
-                    ('qualified', 'Qualified'),
-                    ('contacted', 'Contacted'),
-                    ('replied', 'Replied'),
-                    ('interested', 'Interested'),
-                    ('call_scheduled', 'Call Scheduled'),
-                    ('proposal_sent', 'Proposal Sent'),
-                    ('won', 'Won')
+                    ['scraped', 'Scraped'],
+                    ['qualified', 'Qualified'],
+                    ['contacted', 'Contacted'],
+                    ['replied', 'Replied'],
+                    ['interested', 'Interested'],
+                    ['call_scheduled', 'Call Scheduled'],
+                    ['proposal_sent', 'Proposal Sent'],
+                    ['won', 'Won']
                 ] %}
-                {% set max_val = funnel|map(attribute='1')|map('int')|max if funnel else 1 %}
+                {% set max_val = 1 %}
+                {% for k in funnel %}
+                {% if funnel[k] > max_val %}
+                {% set max_val = funnel[k] %}
+                {% endif %}
+                {% endfor %}
                 {% for key, label in funnel_steps %}
                 {% set val = funnel[key] %}
                 {% set pct = (val / max_val * 100) if max_val > 0 else 0 %}
@@ -266,14 +271,14 @@
     <div class="bg-white rounded-xl border border-neutral-200 p-5 shadow-sm">
         <h2 class="text-lg font-semibold text-neutral-900 mb-4">Items Needing Attention</h2>
         <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-            <a href="/tasks?overdue_only=true" class="p-4 rounded-lg {% if quick_stats.tasks_today > 0 %}bg-red-50 border border-red-200{% else %}bg-neutral-50 border border-neutral-200{% endif %} hover:shadow-md transition-shadow">
+            <a href="/tasks?overdue_only=true" class="p-4 rounded-lg {% if quick_stats.overdue_tasks > 0 %}bg-red-50 border border-red-200{% else %}bg-neutral-50 border border-neutral-200{% endif %} hover:shadow-md transition-shadow">
                 <div class="flex items-center gap-3">
-                    <div class="w-10 h-10 rounded-lg {% if quick_stats.tasks_today > 0 %}bg-red-100{% else %}bg-neutral-100{% endif %} flex items-center justify-center">
-                        <svg class="w-5 h-5 {% if quick_stats.tasks_today > 0 %}text-red-600{% else %}text-neutral-400{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
+                    <div class="w-10 h-10 rounded-lg {% if quick_stats.overdue_tasks > 0 %}bg-red-100{% else %}bg-neutral-100{% endif %} flex items-center justify-center">
+                        <svg class="w-5 h-5 {% if quick_stats.overdue_tasks > 0 %}text-red-600{% else %}text-neutral-400{% endif %}" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>
                     </div>
                     <div>
                         <p class="text-sm font-medium text-neutral-500">Overdue Tasks</p>
-                        <p class="text-2xl font-bold {% if quick_stats.tasks_today > 0 %}text-red-600{% else %}text-neutral-900{% endif %}">{{ quick_stats.tasks_today }}</p>
+                        <p class="text-2xl font-bold {% if quick_stats.overdue_tasks > 0 %}text-red-600{% else %}text-neutral-900{% endif %}">{{ quick_stats.overdue_tasks }}</p>
                     </div>
                 </div>
             </a>

@@ -1,18 +1,19 @@
 """Retainers router for DaimoArc CRM - Monthly retainers with renewals."""
 from datetime import datetime, timedelta
-from typing import Optional, List
+from typing import Optional
 from uuid import uuid4
 
 from fastapi import APIRouter, Request, Depends, Form, Query, HTTPException
 from fastapi.responses import HTMLResponse, RedirectResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy import select, func, and_, or_, case
-from sqlalchemy.orm import joinedload, selectinload
+from sqlalchemy.orm import joinedload
+from sqlalchemy.ext.asyncio import AsyncSession
 
-from apps.dashboard.auth import get_current_user, require_auth
+from apps.dashboard.auth import require_auth, get_user_context
 from apps.api.database import get_db
-from apps.api.models.crm import Retainer, Project
-from apps.api.models import Company
+from apps.api.models.crm import Retainer
+from apps.api.models import Company, User
 
 router = APIRouter(prefix="/retainers", tags=["retainers"])
 templates = Jinja2Templates(directory="apps/dashboard/templates")
@@ -21,19 +22,19 @@ templates = Jinja2Templates(directory="apps/dashboard/templates")
 @router.get("", response_class=HTMLResponse)
 async def retainers_list(
     request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
     status: Optional[str] = Query(None),
     company_id: Optional[str] = Query(None),
     renewal_due_soon: bool = Query(False),
     page: int = Query(1, ge=1),
     per_page: int = Query(20, ge=1, le=100),
-    db=Depends(get_db),
-    user=Depends(get_current_user),
 ):
     """List all retainers with filters."""
     from apps.api.models.crm import RetainerStatus
 
     stmt = select(Retainer).options(
-        joinedload(Retainer.project).joinedload(Project.company),
+        joinedload(Retainer.company),
     )
 
     # Apply filters
@@ -112,11 +113,23 @@ async def retainers_list(
     # ARR (Annual Recurring Revenue)
     arr = mrr * 12
 
+    # Get stats for header
+    total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
+    tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "A", Company.is_deleted == False)))
+    tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "B", Company.is_deleted == False)))
+
+    stats = {
+        "total_leads": total_leads or 0,
+        "tier_a": tier_a or 0,
+        "tier_b": tier_b or 0,
+    }
+
     return templates.TemplateResponse(
         "retainers/list.html",
         {
             "request": request,
-            "user": user,
+            "user": get_user_context(current_user),
+            "stats": stats,
             "retainers": retainers,
             "status_filter": status,
             "company_id_filter": company_id,
@@ -136,14 +149,14 @@ async def retainers_list(
 async def retainer_detail(
     request: Request,
     retainer_id: str,
-    db=Depends(get_db),
-    user=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
 ):
     """Retainer detail page."""
     from apps.api.models.crm import RetainerStatus
 
     stmt = select(Retainer).options(
-        joinedload(Retainer.project).joinedload(Project.company),
+        joinedload(Retainer.company),
     ).where(Retainer.retainer_id == retainer_id)
 
     result = await db.execute(stmt)
@@ -158,11 +171,23 @@ async def retainer_detail(
         delta = retainer.next_charge_date - datetime.utcnow()
         days_until_renewal = delta.days
 
+    # Get stats for header
+    total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
+    tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "A", Company.is_deleted == False)))
+    tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "B", Company.is_deleted == False)))
+
+    stats = {
+        "total_leads": total_leads or 0,
+        "tier_a": tier_a or 0,
+        "tier_b": tier_b or 0,
+    }
+
     return templates.TemplateResponse(
         "retainers/detail.html",
         {
             "request": request,
-            "user": user,
+            "user": get_user_context(current_user),
+            "stats": stats,
             "retainer": retainer,
             "statuses": list(RetainerStatus),
             "days_until_renewal": days_until_renewal,
@@ -176,8 +201,8 @@ async def update_retainer_status(
     retainer_id: str,
     status: str = Form(...),
     next_charge_date: Optional[str] = Form(None),
-    db=Depends(get_db),
-    user=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
 ):
     """Update retainer status (HTMX)."""
     from apps.api.models.crm import RetainerStatus
@@ -194,7 +219,6 @@ async def update_retainer_status(
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid status")
 
-    old_status = retainer.status
     retainer.status = new_status
 
     if next_charge_date:
@@ -203,116 +227,83 @@ async def update_retainer_status(
     await db.commit()
     await db.refresh(retainer)
 
+    # Get stats for header
+    total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
+    tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "A", Company.is_deleted == False)))
+    tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "B", Company.is_deleted == False)))
+
+    stats = {
+        "total_leads": total_leads or 0,
+        "tier_a": tier_a or 0,
+        "tier_b": tier_b or 0,
+    }
+
     # Return updated status badge
     return templates.TemplateResponse(
         "retainers/_status_badge.html",
-        {"request": request, "retainer": retainer},
+        {"request": request, "retainer": retainer, "stats": stats, "user": get_user_context(current_user)},
     )
 
 
-@router.get("/project/{project_id}", response_class=HTMLResponse)
-async def project_retainers(
+@router.post("/create", response_class=HTMLResponse)
+async def create_retainer(
     request: Request,
-    project_id: str,
-    db=Depends(get_db),
-    user=Depends(get_current_user),
-):
-    """Get retainers for a project (for HTMX partial in project detail)."""
-    from apps.api.models.crm import RetainerStatus
-
-    stmt = select(Retainer).where(Retainer.project_id == project_id).order_by(Retainer.next_charge_date)
-    result = await db.execute(stmt)
-    retainers = result.scalars().all()
-
-    # Calculate project MRR
-    now = datetime.utcnow()
-    month_start = datetime(now.year, now.month, 1)
-    if now.month == 12:
-        month_end = datetime(now.year + 1, 1, 1)
-    else:
-        month_end = datetime(now.year, now.month + 1, 1)
-
-    active_retainers = [r for r in retainers if r.status == RetainerStatus.ACTIVE]
-    project_mrr = sum(r.monthly_amount_eur for r in active_retainers)
-
-    return templates.TemplateResponse(
-        "retainers/_project_retainers.html",
-        {
-            "request": request,
-            "retainers": retainers,
-            "project_id": project_id,
-            "project_mrr": project_mrr,
-        },
-    )
-
-
-@router.post("/project/{project_id}/add", response_class=HTMLResponse)
-async def add_retainer(
-    request: Request,
-    project_id: str,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
     company_id: str = Form(...),
-    service_type: str = Form(...),
+    service: str = Form(...),
     monthly_amount_eur: float = Form(...),
+    start_date: Optional[str] = Form(None),
+    renewal_date: Optional[str] = Form(None),
     next_charge_date: str = Form(...),
     status: str = Form("active"),
-    notes: Optional[str] = Form(None),
-    db=Depends(get_db),
-    user=Depends(get_current_user),
 ):
-    """Add a retainer to a project."""
+    """Create a new retainer."""
     from apps.api.models.crm import RetainerStatus
 
-    stmt = select(Project).where(Project.project_id == project_id)
-    result = await db.execute(stmt)
-    project = result.scalars().first()
-
-    if not project:
-        raise HTTPException(status_code=404, detail="Project not found")
+    # Verify company exists
+    company_result = await db.execute(select(Company).where(Company.company_id == company_id))
+    company = company_result.scalar_one_or_none()
+    if not company:
+        raise HTTPException(status_code=400, detail="Company not found")
 
     try:
         status_enum = RetainerStatus(status)
     except ValueError:
         raise HTTPException(status_code=400, detail="Invalid status")
 
+    parsed_start = datetime.fromisoformat(start_date) if start_date else None
+    parsed_renewal = datetime.fromisoformat(renewal_date) if renewal_date else None
     parsed_next_charge = datetime.fromisoformat(next_charge_date)
 
     retainer = Retainer(
         retainer_id=str(uuid4()),
-        project_id=project_id,
         company_id=company_id,
-        service_type=service_type,
+        service=service,
         monthly_amount_eur=monthly_amount_eur,
+        start_date=parsed_start,
+        renewal_date=parsed_renewal,
         next_charge_date=parsed_next_charge,
         status=status_enum,
-        notes=notes,
     )
 
     db.add(retainer)
     await db.commit()
     await db.refresh(retainer)
 
-    # Return updated retainer list for project detail
-    stmt = select(Retainer).where(Retainer.project_id == project_id).order_by(Retainer.next_charge_date)
+    # Return updated retainer list
+    stmt = select(Retainer).options(joinedload(Retainer.company)).order_by(Retainer.next_charge_date)
     result = await db.execute(stmt)
     retainers = result.scalars().all()
 
-    # Calculate project MRR
-    now = datetime.utcnow()
-    month_start = datetime(now.year, now.month, 1)
-    if now.month == 12:
-        month_end = datetime(now.year + 1, 1, 1)
-    else:
-        month_end = datetime(now.year, now.month + 1, 1)
-
-    active_retainers = [r for r in retainers if r.status == RetainerStatus.ACTIVE]
-    project_mrr = sum(r.monthly_amount_eur for r in active_retainers)
-
     return templates.TemplateResponse(
-        "retainers/_project_retainers.html",
+        "retainers/_list.html",
         {
             "request": request,
             "retainers": retainers,
-            "project_id": project_id,
-            "project_mrr": project_mrr,
+            "user": get_user_context(current_user),
         },
     )
+
+
+# Removed: project_retainers endpoint - Retainer model no longer has project_id relationship

@@ -194,13 +194,13 @@ def run_search_job(city: City, niche: NicheCategory, queries: List[str],
         )
         session.add(job)
         session.commit()
-        job_id = job.id
+        job_id = job.job_id
 
     print(f"\nScraping: {city.name} × {niche.value} ({queries[0]})")
 
     # Update job status
     with Session(engine) as session:
-        job = session.execute(select(ScrapeJob).where(ScrapeJob.id == job_id)).scalar_one()
+        job = session.execute(select(ScrapeJob).where(ScrapeJob.job_id == job_id)).scalar_one()
         job.status = ScrapeJobStatus.RUNNING
         job.started_at = datetime.utcnow()
         session.commit()
@@ -268,7 +268,7 @@ def run_search_job(city: City, niche: NicheCategory, queries: List[str],
                 niche=niche,
                 source="google_maps",
                 source_query=queries[0],
-                scrape_job_id=job.id,
+                scrape_job_id=job.job_id,
                 scraped_at=datetime.utcnow(),
                 status=CompanyStatus.NEW,
             )
@@ -279,7 +279,7 @@ def run_search_job(city: City, niche: NicheCategory, queries: List[str],
 
     # Update job status
     with Session(engine) as session:
-        job = session.execute(select(ScrapeJob).where(ScrapeJob.id == job_id)).scalar_one()
+        job = session.execute(select(ScrapeJob).where(ScrapeJob.job_id == job_id)).scalar_one()
         job.results_count = len(all_results)
         job.new_leads_count = new_leads
         job.status = ScrapeJobStatus.DONE

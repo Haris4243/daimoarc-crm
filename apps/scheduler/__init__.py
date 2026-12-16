@@ -164,7 +164,7 @@ async def process_email_queue():
                     await db.commit()
 
                 except Exception as e:
-                    logger.error(f"Error sending email {msg.outbound_id}: {e}")
+                    logger.error(f"Error sending email {msg.message_id}: {e}")
                     msg.status = MessageStatus.FAILED
                     msg.error_message = str(e)
                     await db.commit()

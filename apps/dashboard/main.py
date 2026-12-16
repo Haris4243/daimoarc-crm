@@ -14,7 +14,7 @@ from apps.api.models import (
     Company, ScrapeJob, ScrapeJobStatus, CompanyStatus, User,
     Mockup, MockupVariant, MockupApproval
 )
-from apps.dashboard.auth import get_current_user, require_auth
+from apps.dashboard.auth import get_current_user, require_auth, get_user_context
 from apps.enrichment import EnrichCompanyService, WebsiteAnalyzer
 from apps.mockups import MockupGenerator
 from apps.dashboard.approval_queue import router as approval_router
@@ -56,6 +56,14 @@ router.include_router(settings_router)
 from apps.dashboard.export import router as export_router
 router.include_router(export_router)
 
+# Import campaigns router
+from apps.dashboard.campaigns import router as campaigns_router
+router.include_router(campaigns_router)
+
+# Import CRM router (placeholder)
+from apps.dashboard.crm import router as crm_router
+router.include_router(crm_router)
+
 templates = Jinja2Templates(directory="apps/dashboard/templates")
 
 # Import inbox router after templates is defined to avoid circular import
@@ -69,16 +77,6 @@ templates.env.filters['slugify'] = lambda x: x.lower().replace(' ', '-').replace
 def city_slug(city_name: str) -> str:
     """Generate slug from city name string."""
     return city_name.lower().replace(' ', '-').replace("'", "").replace(".", "")
-
-
-def get_user_context(user: User) -> dict:
-    """Build user context for templates."""
-    initials = ''.join([p[0].upper() for p in user.full_name.split()[:2]])
-    return {
-        "name": user.full_name,
-        "email": user.email,
-        "initials": initials,
-    }
 
 
 @router.get("/", response_class=HTMLResponse)
@@ -99,6 +97,7 @@ async def dashboard_home(
     }
 
     return templates.TemplateResponse(request, "dashboard.html", {
+        "request": request,
         "stats": stats,
         "user": get_user_context(current_user)})
 
@@ -215,16 +214,24 @@ async def scraping_matrix(
     request: Request,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_auth),
+    action_result: str = None,
 ):
-    # Get all active niches and cities - niches from enum
-    niches = list(NicheCategory)
+    # Check if this is an HTMX request (has HX-Target header)
+    is_htmx = request.headers.get("HX-Target") is not None
+
+    # Get all active niches and cities - use only valid enum values
+    valid_niche_values = [n.value for n in NicheCategory]
+    niches = [NicheCategory(n) for n in valid_niche_values]
 
     cities_result = await db.execute(select(City).order_by(City.priority_rank))
     cities = cities_result.scalars().all()
 
-    # Get scraping jobs with their results
+    # Get scraping jobs with their results, filtering for valid niches only
     jobs_result = await db.execute(
-        select(ScrapeJob).where(ScrapeJob.is_deleted == False)
+        select(ScrapeJob).where(
+            ScrapeJob.is_deleted == False,
+            ScrapeJob.niche.in_(valid_niche_values)
+        )
     )
     jobs = jobs_result.scalars().all()
 
@@ -237,7 +244,7 @@ async def scraping_matrix(
     for job in jobs:
         city_name = job.city.name if job.city else None
         city_slug_key = city_slug(city_name) if city_name else str(job.city_id) if job.city_id else "unknown"
-        key = (city_slug_key, job.niche.value)
+        key = f"{city_slug_key}|{job.niche.value}"
         status_val = job._status if job._status else "pending"
         status_label = status_val.replace('_', ' ').title()
 
@@ -282,14 +289,9 @@ async def scraping_matrix(
             "slug": city_slug(city.name),
         })
 
-    # Demo user (for base template)
-    user = {
-        "name": "Demo User",
-        "email": "demo@daimoarc.it",
-        "initials": "DU"
-    }
+    template_name = "scraping/_matrix.html" if is_htmx else "scraping/index.html"
 
-    return templates.TemplateResponse(request, "scraping/index.html", {
+    return templates.TemplateResponse(request, template_name, {
         "niches": niches_with_labels,
         "cities": cities_with_slug,
         "matrix": matrix,
@@ -297,7 +299,8 @@ async def scraping_matrix(
         "niche_totals": niche_totals,
         "grand_total": grand_total,
         "stats": stats,
-        "user": user})
+        "user": get_user_context(current_user),
+        "action_result": action_result})
 
 
 # ============================================================
@@ -527,6 +530,7 @@ async def start_scraping_job(
     # Update status to running
     job.status = ScrapeJobStatus.RUNNING
     job.started_at = datetime.utcnow()
+    await db.commit()
 
     # Return updated matrix
     return await scraping_matrix(request, db, current_user=current_user)
@@ -550,6 +554,7 @@ async def cancel_scraping_job(
     job.status = ScrapeJobStatus.FAILED
     job.error = "Cancelled by user"
     job.finished_at = datetime.utcnow()
+    await db.commit()
 
     return await scraping_matrix(request, db, current_user=current_user)
 
@@ -571,16 +576,28 @@ async def start_all_pending(
     current_user: User = Depends(require_auth),
 ):
     """Start all pending scraping jobs."""
+    is_htmx = request.headers.get("HX-Target") is not None
+
+    # Get valid niche values to filter
+    valid_niche_values = [n.value for n in NicheCategory]
+
     result = await db.execute(
-        select(ScrapeJob).where(ScrapeJob._status == ScrapeJobStatus.PENDING.value, ScrapeJob.is_deleted == False)
+        select(ScrapeJob).where(
+            ScrapeJob._status == ScrapeJobStatus.PENDING.value,
+            ScrapeJob.is_deleted == False,
+            ScrapeJob.niche.in_(valid_niche_values)
+        )
     )
     jobs = result.scalars().all()
 
     for job in jobs:
-        job.status = ScrapeJobStatus.RUNNING
+        job._status = ScrapeJobStatus.RUNNING.value
         job.started_at = datetime.utcnow()
 
-    return await scraping_matrix(request, db)
+    if jobs:
+        await db.commit()
+
+    return await scraping_matrix(request, db, current_user=current_user, action_result="Started {} pending jobs".format(len(jobs)) if is_htmx else None)
 
 
 # ============================================================

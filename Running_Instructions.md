@@ -121,7 +121,7 @@ These files stay on your laptop and are NOT recreated:
 # PowerShell - restart web server to pick up changes
 # Kill and restart:
 taskkill /F /PID $(Get-Content logs/web.pid) 2>$null
-.venv\Scripts\uvicorn.exe apps.api.main:app --host 0.0.0.0 --port 8001 --reload
+.venv\Scripts\uvicorn.exe apps.api.main:app --host 0.0.0.0 --port 8001 
 
 # Or just: Close terminal, run dev_start.sh again
 ```

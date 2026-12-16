@@ -15,7 +15,7 @@ from apps.api.models import (
     ScrapeJob, ScrapeJobStatus, OutboundMessage, MessageStatus,
     InboundMessage, Classification, User, Activity, SystemEvent
 )
-from apps.dashboard.auth import get_current_user, require_auth
+from apps.dashboard.auth import get_current_user, require_auth, get_user_context
 
 router = APIRouter(prefix="/overview", tags=["overview"])
 templates = Jinja2Templates(directory="apps/dashboard/templates")
@@ -63,7 +63,7 @@ async def overview_dashboard(
         and_(Company.status == CompanyStatus.INTERESTED, Company.is_deleted == False)
     ))
 
-    # Call scheduled (from deals)
+    # Call scheduled (from deals) - DB uses 'deal_id' as PK
     call_scheduled = await db.scalar(select(func.count(Deal.deal_id)).where(
         Deal.stage == DealStage.CALL_SCHEDULED
     ))
@@ -94,7 +94,7 @@ async def overview_dashboard(
     # ============================================================
     thirty_days_ago = datetime.utcnow() - timedelta(days=30)
 
-    total_sent = await db.scalar(select(func.count(OutboundMessage.outbound_id)).where(
+    total_sent = await db.scalar(select(func.count(OutboundMessage.message_id)).where(
         and_(
             OutboundMessage.status == MessageStatus.SENT,
             OutboundMessage.sent_at >= thirty_days_ago
@@ -105,7 +105,7 @@ async def overview_dashboard(
         InboundMessage.received_at >= thirty_days_ago
     ))
 
-    total_bounced = await db.scalar(select(func.count(OutboundMessage.outbound_id)).where(
+    total_bounced = await db.scalar(select(func.count(OutboundMessage.message_id)).where(
         and_(
             OutboundMessage.status == MessageStatus.BOUNCED,
             OutboundMessage.sent_at >= thirty_days_ago
@@ -190,7 +190,7 @@ async def overview_dashboard(
         })
 
     # Queue waiting (emails pending approval)
-    pending_approval = await db.scalar(select(func.count(OutboundMessage.outbound_id)).where(
+    pending_approval = await db.scalar(select(func.count(OutboundMessage.message_id)).where(
         OutboundMessage.status == MessageStatus.AWAITING_APPROVAL
     ))
     if (pending_approval or 0) > 10:
@@ -223,7 +223,7 @@ async def overview_dashboard(
     # Overdue tasks
     overdue_tasks = await db.scalar(select(func.count(Task.task_id)).where(
         and_(
-            Task.due_date < datetime.utcnow(),
+            Task.due_at < datetime.utcnow(),
             Task.status.in_([TaskStatus.PENDING, TaskStatus.IN_PROGRESS])
         )
     ))
@@ -297,8 +297,8 @@ async def overview_dashboard(
     today_end = datetime.utcnow().replace(hour=23, minute=59, second=59)
     tasks_today = await db.scalar(select(func.count(Task.task_id)).where(
         and_(
-            Task.due_date <= today_end,
-            Task.due_date >= datetime.utcnow().replace(hour=0, minute=0, second=0),
+            Task.due_at <= today_end,
+            Task.due_at >= datetime.utcnow().replace(hour=0, minute=0, second=0),
             Task.status.in_([TaskStatus.PENDING, TaskStatus.IN_PROGRESS])
         )
     ))
@@ -313,20 +313,30 @@ async def overview_dashboard(
 
     quick_stats = {
         "tasks_today": tasks_today or 0,
+        "overdue_tasks": overdue_tasks or 0,
         "active_projects": active_projects or 0,
         "pending_deals": pending_deals,
         "total_pipeline_value": total_pipeline,
     }
 
+    stats = {
+        "total_leads": 0,
+        "tier_a": 0,
+        "tier_b": 0,
+    }
     return templates.TemplateResponse(request, "overview/index.html", {
-        "user": current_user,
+        "user": get_user_context(current_user),
+        "stats": stats,
         "funnel": funnel,
         "email_metrics": email_metrics,
         "pipeline_value": pipeline_value,
         "pipeline_counts": pipeline_counts,
         "revenue": revenue,
         "alerts": alerts,
-        "quick_stats": quick_stats})
+        "quick_stats": quick_stats,
+        "overdue_payments": overdue_payments or 0,
+        "upcoming_renewals": upcoming_renewals or 0,
+        "pending_approval": pending_approval or 0})
 
 
 @router.get("/stats-cards", response_class=HTMLResponse)
@@ -339,7 +349,7 @@ async def overview_stats_cards(
     # Reuse the same logic but return partial
     thirty_days_ago = datetime.utcnow() - timedelta(days=30)
 
-    total_sent = await db.scalar(select(func.count(OutboundMessage.outbound_id)).where(
+    total_sent = await db.scalar(select(func.count(OutboundMessage.message_id)).where(
         and_(
             OutboundMessage.status == MessageStatus.SENT,
             OutboundMessage.sent_at >= thirty_days_ago
@@ -350,7 +360,7 @@ async def overview_stats_cards(
         InboundMessage.received_at >= thirty_days_ago
     ))
 
-    total_bounced = await db.scalar(select(func.count(OutboundMessage.outbound_id)).where(
+    total_bounced = await db.scalar(select(func.count(OutboundMessage.message_id)).where(
         and_(
             OutboundMessage.status == MessageStatus.BOUNCED,
             OutboundMessage.sent_at >= thirty_days_ago
@@ -380,7 +390,7 @@ async def overview_stats_cards(
 
     overdue_tasks = await db.scalar(select(func.count(Task.task_id)).where(
         and_(
-            Task.due_date < datetime.utcnow(),
+            Task.due_at < datetime.utcnow(),
             Task.status.in_([TaskStatus.PENDING, TaskStatus.IN_PROGRESS])
         )
     ))

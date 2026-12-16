@@ -27,6 +27,12 @@ templates = Jinja2Templates(directory="apps/dashboard/templates")
 router = APIRouter(prefix="/approval", tags=["approval"])
 
 
+@router.get("", response_class=HTMLResponse)
+async def approval_root(request: Request):
+    """Redirect root /approval to /approval/queue."""
+    return RedirectResponse(url="/approval/queue", status_code=301)
+
+
 def get_user_context(user: User) -> dict:
     """Build user context for templates."""
     initials = ''.join([p[0].upper() for p in user.full_name.split()[:2]])

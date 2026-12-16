@@ -80,7 +80,7 @@ start_service "mockups" \
 
 # 2. Main dashboard + API (port 8001)
 start_service "web" \
-    "$VENV_UVICORN apps.api.main:app --host 0.0.0.0 --port 8001 --log-level info --reload"
+    "$VENV_UVICORN apps.api.main:app --host 0.0.0.0 --port 8001 --log-level info"
 
 # 3. APScheduler background jobs (scraping, enrichment, email sending, etc.)
 start_service "scheduler" \

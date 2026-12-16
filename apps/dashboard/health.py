@@ -15,7 +15,7 @@ from apps.api.models import (
     ScrapeJob, ScrapeJobStatus, OutboundMessage, MessageStatus,
     InboundMessage, Company, CompanyStatus, Settings
 )
-from apps.dashboard.auth import get_current_user, require_auth
+from apps.dashboard.auth import get_current_user, require_auth, get_user_context
 
 router = APIRouter(prefix="/health", tags=["health"])
 templates = Jinja2Templates(directory="apps/dashboard/templates")
@@ -120,7 +120,7 @@ async def health_dashboard(
 
     # Sent today
     today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
-    sent_today = await db.scalar(select(func.count(OutboundMessage.outbound_id)).where(
+    sent_today = await db.scalar(select(func.count(OutboundMessage.message_id)).where(
         and_(
             OutboundMessage.status == MessageStatus.SENT,
             OutboundMessage.sent_at >= today_start
@@ -129,13 +129,13 @@ async def health_dashboard(
 
     # Bounce rate last 7 days
     week_ago = datetime.utcnow() - timedelta(days=7)
-    sent_week = await db.scalar(select(func.count(OutboundMessage.outbound_id)).where(
+    sent_week = await db.scalar(select(func.count(OutboundMessage.message_id)).where(
         and_(
             OutboundMessage.sent_at >= week_ago,
             OutboundMessage.status.in_([MessageStatus.SENT, MessageStatus.BOUNCED, MessageStatus.FAILED])
         )
     ))
-    bounced_week = await db.scalar(select(func.count(OutboundMessage.outbound_id)).where(
+    bounced_week = await db.scalar(select(func.count(OutboundMessage.message_id)).where(
         and_(
             OutboundMessage.sent_at >= week_ago,
             OutboundMessage.status == MessageStatus.BOUNCED
@@ -192,8 +192,24 @@ async def health_dashboard(
     )
     system_events = recent_events.scalars().all()
 
+    # ============================================================
+    # STATS FOR HEADER
+    # ============================================================
+    from apps.api.models import LeadTier
+    total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
+    tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == LeadTier.TIER_A, Company.is_deleted == False)))
+    tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == LeadTier.TIER_B, Company.is_deleted == False)))
+
+    stats = {
+        "total_leads": total_leads or 0,
+        "tier_a": tier_a or 0,
+        "tier_b": tier_b or 0,
+    }
+
     return templates.TemplateResponse(request, "health/index.html", {
-        "user": current_user,
+        "request": request,
+        "stats": stats,
+        "user": get_user_context(current_user),
         "services": services,
         "job_runs": job_runs,
         "provider_stats": provider_stats,

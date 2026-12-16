@@ -38,8 +38,8 @@ app = FastAPI(
 # Session middleware for flash messages etc.
 app.add_middleware(SessionMiddleware, secret_key="dev-secret-change-in-production")
 
-# Health check endpoint (before dashboard router to avoid shadowing)
-@app.get("/health")
+# Health check endpoint (at /api/health to not shadow dashboard /health)
+@app.get("/api/health")
 async def health():
     return {"status": "ok"}
 

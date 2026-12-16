@@ -14,6 +14,16 @@ from apps.api.auth import (
 )
 from apps.api.models import User
 
+
+def get_user_context(user: User) -> dict:
+    """Build user context for templates."""
+    initials = ''.join([p[0].upper() for p in user.full_name.split()[:2]])
+    return {
+        "name": user.full_name,
+        "email": user.email,
+        "initials": initials,
+    }
+
 router = APIRouter()
 templates = Jinja2Templates(directory="apps/dashboard/templates")
 
@@ -50,8 +60,8 @@ async def login_page(request: Request, db: AsyncSession = Depends(get_db)):
     # Check if already logged in - redirect to dashboard if authenticated
     user = await get_current_user(request, db)
     if user:
-        return RedirectResponse(url="/dashboard", status_code=302)
-    return templates.TemplateResponse(request, "login.html", {})
+        return RedirectResponse(url="/", status_code=302)
+    return templates.TemplateResponse(request, "login.html", {"request": request})
 
 
 @router.post("/login")
@@ -72,9 +82,7 @@ async def login(
 
     if not result.success:
         # Return login page with error
-        return templates.TemplateResponse(
-            request, "login.html", {"error": result.error}, status_code=400
-        )
+        return templates.TemplateResponse(request, "login.html", {"request": request, "error": result.error}, status_code=400)
 
     # Create response with session cookie
     response = RedirectResponse(url="/", status_code=302)
@@ -109,7 +117,7 @@ async def logout(
 @router.get("/register", response_class=HTMLResponse)
 async def register_page(request: Request):
     """Show registration page."""
-    return templates.TemplateResponse(request, "register.html", {})
+    return templates.TemplateResponse(request, "register.html", {"request": request})
 
 
 @router.post("/register")
@@ -123,21 +131,15 @@ async def register(
 ):
     """Handle registration form submission."""
     if password != confirm_password:
-        return templates.TemplateResponse(
-            request, "register.html", {"error": "Passwords do not match"}, status_code=400
-        )
+        return templates.TemplateResponse(request, "register.html", {"request": request, "error": "Passwords do not match"}, status_code=400)
 
     if len(password) < 8:
-        return templates.TemplateResponse(
-            request, "register.html", {"error": "Password must be at least 8 characters"}, status_code=400
-        )
+        return templates.TemplateResponse(request, "register.html", {"request": request, "error": "Password must be at least 8 characters"}, status_code=400)
 
     # Check if user exists
     existing = await get_user_by_email(db, email)
     if existing:
-        return templates.TemplateResponse(
-            request, "register.html", {"error": "Email already registered"}, status_code=400
-        )
+        return templates.TemplateResponse(request, "register.html", {"request": request, "error": "Email already registered"}, status_code=400)
 
     # Create user
     user = await create_user(db, email, password, full_name)
@@ -148,9 +150,7 @@ async def register(
     result = await authenticate_user(db, email, password, ip_address, user_agent, remember=True)
 
     if not result.success:
-        return templates.TemplateResponse(
-            request, "register.html", {"error": "Registration succeeded but login failed"}, status_code=400
-        )
+        return templates.TemplateResponse(request, "register.html", {"request": request, "error": "Registration succeeded but login failed"}, status_code=400)
 
     response = RedirectResponse(url="/", status_code=302)
     response.set_cookie(

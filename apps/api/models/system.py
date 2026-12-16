@@ -50,6 +50,9 @@ class SystemEvent(Base, TimestampMixin):
 
     event_id = Column(String(36), primary_key=True, default=lambda: str(uuid4()))
 
+    # Event tracking
+    event_type = Column(String(100), nullable=False)
+
     level = Column(String(20), default="info", nullable=False)
     component = Column(String(100), nullable=False)
     message = Column(String(1000), nullable=False)

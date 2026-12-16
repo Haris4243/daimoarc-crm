@@ -245,7 +245,7 @@ async def export_companies_csv(
             "true" if contact and contact.verified else "false",
             contact.verified_at.isoformat() if contact and contact.verified_at else "",
             # Latest Outbound
-            str(outbound.outbound_id) if outbound else "",
+            str(outbound.message_id) if outbound else "",
             outbound.subject if outbound else "",
             outbound.status.value if outbound and outbound.status else "",
             outbound.sent_at.isoformat() if outbound and outbound.sent_at else "",

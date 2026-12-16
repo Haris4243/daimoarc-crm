@@ -9,10 +9,10 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import select, func, and_, or_, case
 from sqlalchemy.orm import joinedload, selectinload
 
-from apps.dashboard.auth import get_current_user, require_auth
+from apps.dashboard.auth import get_current_user, require_auth, get_user_context
 from apps.api.database import get_db
 from apps.api.models.crm import Payment, Project, PaymentStatus
-from apps.api.models import Company
+from apps.api.models import Company, User
 from apps.api.models.enums import DealService
 
 router = APIRouter(prefix="/payments", tags=["payments"])
@@ -29,7 +29,7 @@ async def payments_list(
     page: int = Query(1, ge=1),
     per_page: int = Query(20, ge=1, le=100),
     db=Depends(get_db),
-    user=Depends(get_current_user),
+    current_user: User = Depends(require_auth),
 ):
     """List all payments with filters."""
     stmt = select(Payment).options(
@@ -129,26 +129,35 @@ async def payments_list(
     mrr_result = await db.execute(mrr_stmt)
     mrr = mrr_result.scalar() or 0.0
 
-    return templates.TemplateResponse(
-        "payments/list.html",
-        {
-            "request": request,
-            "user": user,
-            "payments": payments,
-            "status_filter": status,
-            "kind_filter": kind,
-            "project_id_filter": project_id,
-            "overdue_only": overdue_only,
-            "statuses": list(PaymentStatus),
-            "kinds": ["deposit", "milestone", "final", "retainer"],
-            "page": page,
-            "total_pages": total_pages,
-            "total": total,
-            "per_page": per_page,
-            "summary": summary,
-            "mrr": mrr,
-        },
-    )
+    # Get stats for header
+    total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
+    tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "A", Company.is_deleted == False)))
+    tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "B", Company.is_deleted == False)))
+
+    stats = {
+        "total_leads": total_leads or 0,
+        "tier_a": tier_a or 0,
+        "tier_b": tier_b or 0,
+    }
+
+    return templates.TemplateResponse(request, "payments/list.html", {
+        "request": request,
+        "user": get_user_context(current_user),
+        "stats": stats,
+        "payments": payments,
+        "status_filter": status,
+        "kind_filter": kind,
+        "project_id_filter": project_id,
+        "overdue_only": overdue_only,
+        "statuses": list(PaymentStatus),
+        "kinds": ["deposit", "milestone", "final", "retainer"],
+        "page": page,
+        "total_pages": total_pages,
+        "total": total,
+        "per_page": per_page,
+        "summary": summary,
+        "mrr": mrr,
+    })
 
 
 @router.get("/{payment_id}", response_class=HTMLResponse)
@@ -156,7 +165,7 @@ async def payment_detail(
     request: Request,
     payment_id: str,
     db=Depends(get_db),
-    user=Depends(get_current_user),
+    current_user: User = Depends(require_auth),
 ):
     """Payment detail page."""
     stmt = select(Payment).options(
@@ -169,15 +178,24 @@ async def payment_detail(
     if not payment:
         raise HTTPException(status_code=404, detail="Payment not found")
 
-    return templates.TemplateResponse(
-        "payments/detail.html",
-        {
-            "request": request,
-            "user": user,
-            "payment": payment,
-            "statuses": list(PaymentStatus),
-        },
-    )
+    # Get stats for header
+    total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
+    tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "A", Company.is_deleted == False)))
+    tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "B", Company.is_deleted == False)))
+
+    stats = {
+        "total_leads": total_leads or 0,
+        "tier_a": tier_a or 0,
+        "tier_b": tier_b or 0,
+    }
+
+    return templates.TemplateResponse(request, "payments/detail.html", {
+        "request": request,
+        "user": get_user_context(current_user),
+        "stats": stats,
+        "payment": payment,
+        "statuses": list(PaymentStatus),
+    })
 
 
 @router.post("/{payment_id}/update-status", response_class=HTMLResponse)
@@ -188,7 +206,7 @@ async def update_payment_status(
     paid_at: Optional[str] = Form(None),
     invoice_ref: Optional[str] = Form(None),
     db=Depends(get_db),
-    user=Depends(get_current_user),
+    current_user: User = Depends(require_auth),
 ):
     """Update payment status (HTMX)."""
     stmt = select(Payment).where(Payment.payment_id == payment_id)
@@ -221,10 +239,21 @@ async def update_payment_status(
     await db.commit()
     await db.refresh(payment)
 
+    # Get stats for header
+    total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
+    tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "A", Company.is_deleted == False)))
+    tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "B", Company.is_deleted == False)))
+
+    stats = {
+        "total_leads": total_leads or 0,
+        "tier_a": tier_a or 0,
+        "tier_b": tier_b or 0,
+    }
+
     # Return updated status badge
     return templates.TemplateResponse(
         "payments/_status_badge.html",
-        {"request": request, "payment": payment},
+        {"request": request, "payment": payment, "stats": stats, "user": get_user_context(current_user)},
     )
 
 
@@ -233,7 +262,7 @@ async def project_payments(
     request: Request,
     project_id: str,
     db=Depends(get_db),
-    user=Depends(get_current_user),
+    current_user: User = Depends(require_auth),
 ):
     """Get payments for a project (for HTMX partial in project detail)."""
     stmt = select(Payment).where(Payment.project_id == project_id).order_by(Payment.due_date)
@@ -246,6 +275,17 @@ async def project_payments(
     pending = sum(p.amount_eur for p in payments if p.status == PaymentStatus.PENDING)
     overdue = sum(p.amount_eur for p in payments if p.status == PaymentStatus.OVERDUE)
 
+    # Get stats for header
+    total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
+    tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "A", Company.is_deleted == False)))
+    tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "B", Company.is_deleted == False)))
+
+    stats = {
+        "total_leads": total_leads or 0,
+        "tier_a": tier_a or 0,
+        "tier_b": tier_b or 0,
+    }
+
     return templates.TemplateResponse(
         "payments/_project_payments.html",
         {
@@ -256,6 +296,8 @@ async def project_payments(
             "paid": paid,
             "pending": pending,
             "overdue": overdue,
+            "stats": stats,
+            "user": get_user_context(current_user),
         },
     )
 
@@ -271,7 +313,7 @@ async def add_payment(
     invoice_ref: Optional[str] = Form(None),
     notes: Optional[str] = Form(None),
     db=Depends(get_db),
-    user=Depends(get_current_user),
+    current_user: User = Depends(require_auth),
 ):
     """Add a payment to a project."""
     stmt = select(Project).where(Project.project_id == project_id)
@@ -313,6 +355,17 @@ async def add_payment(
     pending = sum(p.amount_eur for p in payments if p.status == PaymentStatus.PENDING)
     overdue = sum(p.amount_eur for p in payments if p.status == PaymentStatus.OVERDUE)
 
+    # Get stats for header
+    total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
+    tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "A", Company.is_deleted == False)))
+    tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "B", Company.is_deleted == False)))
+
+    stats = {
+        "total_leads": total_leads or 0,
+        "tier_a": tier_a or 0,
+        "tier_b": tier_b or 0,
+    }
+
     return templates.TemplateResponse(
         "payments/_project_payments.html",
         {
@@ -323,5 +376,7 @@ async def add_payment(
             "paid": paid,
             "pending": pending,
             "overdue": overdue,
+            "stats": stats,
+            "user": get_user_context(current_user),
         },
     )

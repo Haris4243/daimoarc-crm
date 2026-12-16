@@ -6,7 +6,7 @@ from sqlalchemy import select, desc, func, and_, or_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 
-from apps.dashboard.auth import get_current_user, require_auth
+from apps.dashboard.auth import get_current_user, require_auth, get_user_context
 from apps.api.database import get_db
 from apps.api.models import InboundMessage, Company, Contact, OutboundMessage, User
 
@@ -23,7 +23,7 @@ async def inbox_list(
     handled: str = None,
     search: str = None,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_auth),
 ):
     """List inbound messages with filters."""
     query = select(InboundMessage).options(
@@ -68,8 +68,21 @@ async def inbox_list(
 
     total_pages = (total + per_page - 1) // per_page
 
+    # Get stats for header
+    total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
+    tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "A", Company.is_deleted == False)))
+    tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "B", Company.is_deleted == False)))
+
+    stats = {
+        "total_leads": total_leads or 0,
+        "tier_a": tier_a or 0,
+        "tier_b": tier_b or 0,
+    }
+
     return templates.TemplateResponse(request, "inbox/list.html", {
-        "user": current_user,
+        "request": request,
+        "user": get_user_context(current_user),
+        "stats": stats,
         "messages": messages,
         "page": page,
         "per_page": per_page,
@@ -86,7 +99,7 @@ async def inbox_detail(
     request: Request,
     inbound_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_auth),
 ):
     """View inbound message detail with reply composer."""
     result = await db.execute(
@@ -114,8 +127,21 @@ async def inbox_detail(
     company = message.matched_company
     contact = message.matched_contact
 
+    # Get stats for header
+    total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
+    tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "A", Company.is_deleted == False)))
+    tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "B", Company.is_deleted == False)))
+
+    stats = {
+        "total_leads": total_leads or 0,
+        "tier_a": tier_a or 0,
+        "tier_b": tier_b or 0,
+    }
+
     return templates.TemplateResponse(request, "inbox/detail.html", {
-        "user": current_user,
+        "request": request,
+        "user": get_user_context(current_user),
+        "stats": stats,
         "message": message,
         "outbound_msg": outbound_msg,
         "company": company,
@@ -126,7 +152,7 @@ async def inbox_detail(
 async def mark_handled(
     inbound_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_auth),
 ):
     """Mark inbound message as handled."""
     result = await db.execute(
@@ -149,7 +175,7 @@ async def send_reply(
     reply_body: str = Form(...),
     reply_subject: str = Form(None),
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_auth),
 ):
     """Send a reply to an inbound message."""
     result = await db.execute(
@@ -178,9 +204,10 @@ async def send_reply(
 
 @router.get("/{inbound_id}/suggested-reply", response_class=HTMLResponse)
 async def get_suggested_reply(
+    request: Request,
     inbound_id: str,
     db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(get_current_user),
+    current_user: User = Depends(require_auth),
 ):
     """Get suggested reply for HTMX partial."""
     result = await db.execute(
@@ -193,5 +220,5 @@ async def get_suggested_reply(
 
     # Return suggested reply partial
     return templates.TemplateResponse(request, "inbox/_suggested_reply.html", {
-        "request": Request,
+        "request": request,
         "message": message})

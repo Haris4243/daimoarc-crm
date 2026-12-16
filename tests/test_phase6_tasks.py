@@ -331,7 +331,7 @@ async def test_task_due_date_and_overdue(db_session: AsyncSession, sample_projec
     # Query overdue tasks
     result = await db_session.execute(
         select(Task).where(
-            Task.due_date < now,
+            Task.due_at < now,
             Task.status.in_([TaskStatus.PENDING, TaskStatus.IN_PROGRESS])
         )
     )
@@ -343,8 +343,8 @@ async def test_task_due_date_and_overdue(db_session: AsyncSession, sample_projec
     cutoff = now + timedelta(days=3)
     result = await db_session.execute(
         select(Task).where(
-            Task.due_date <= cutoff,
-            Task.due_date >= now,
+            Task.due_at <= cutoff,
+            Task.due_at >= now,
             Task.status.in_([TaskStatus.PENDING, TaskStatus.IN_PROGRESS])
         )
     )
@@ -452,8 +452,8 @@ async def test_task_ordering(db_session: AsyncSession, sample_project: Project):
     from sqlalchemy import case, and_
     stmt = select(Task).where(Task.related_type == "project", Task.related_id == sample_project.project_id).order_by(
         case(
-            (and_(Task.due_date < now, Task.status.in_([TaskStatus.PENDING, TaskStatus.IN_PROGRESS])), 0),
-            (and_(Task.due_date <= now + timedelta(days=3), Task.status.in_([TaskStatus.PENDING, TaskStatus.IN_PROGRESS])), 1),
+            (and_(Task.due_at < now, Task.status.in_([TaskStatus.PENDING, TaskStatus.IN_PROGRESS])), 0),
+            (and_(Task.due_at <= now + timedelta(days=3), Task.status.in_([TaskStatus.PENDING, TaskStatus.IN_PROGRESS])), 1),
             else_=2
         ),
         case(
@@ -463,7 +463,7 @@ async def test_task_ordering(db_session: AsyncSession, sample_project: Project):
             (Task.priority == TaskPriority.LOW, 3),
             else_=4
         ),
-        Task.due_date.asc().nullslast(),
+        Task.due_at.asc().nullslast(),
         Task.created_at.desc()
     )
 

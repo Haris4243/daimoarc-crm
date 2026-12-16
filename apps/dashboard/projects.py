@@ -9,11 +9,12 @@ from fastapi.templating import Jinja2Templates
 from sqlalchemy import select, func, and_, or_
 from sqlalchemy.orm import selectinload, joinedload
 
-from apps.dashboard.auth import get_current_user, require_auth
+from apps.dashboard.auth import get_current_user, require_auth, get_user_context
 from apps.api.database import get_db
 from apps.api.models.crm import Project, Milestone, ProjectStatus, Deal
-from apps.api.models import Company
+from apps.api.models import Company, User
 from apps.api.models.enums import PaymentStatus
+from sqlalchemy.ext.asyncio import AsyncSession
 
 router = APIRouter(prefix="/projects", tags=["projects"])
 templates = Jinja2Templates(directory="apps/dashboard/templates")
@@ -22,11 +23,11 @@ templates = Jinja2Templates(directory="apps/dashboard/templates")
 @router.get("", response_class=HTMLResponse)
 async def projects_list(
     request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
     status: Optional[str] = Query(None),
     page: int = Query(1, ge=1),
     per_page: int = Query(20, ge=1, le=100),
-    db=Depends(get_db),
-    user=Depends(get_current_user),
 ):
     """List all projects with optional status filter."""
     stmt = select(Project).options(
@@ -63,11 +64,23 @@ async def projects_list(
 
     total_pages = (total + per_page - 1) // per_page
 
+    # Get stats for header
+    total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
+    tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "A", Company.is_deleted == False)))
+    tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "B", Company.is_deleted == False)))
+
+    stats = {
+        "total_leads": total_leads or 0,
+        "tier_a": tier_a or 0,
+        "tier_b": tier_b or 0,
+    }
+
     return templates.TemplateResponse(
         "projects/list.html",
         {
             "request": request,
-            "user": user,
+            "user": get_user_context(current_user),
+            "stats": stats,
             "projects": projects,
             "status_filter": status,
             "statuses": list(ProjectStatus),
@@ -83,8 +96,8 @@ async def projects_list(
 async def project_detail(
     request: Request,
     project_id: str,
-    db=Depends(get_db),
-    user=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
 ):
     """Project detail with milestones, payments, retainers."""
     stmt = select(Project).options(
@@ -111,11 +124,23 @@ async def project_detail(
     pending_payments = sum(p.amount_eur for p in project.payments if p.status == PaymentStatus.PENDING)
     overdue_payments = sum(p.amount_eur for p in project.payments if p.status == PaymentStatus.OVERDUE)
 
+    # Get stats for header
+    total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
+    tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "A", Company.is_deleted == False)))
+    tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "B", Company.is_deleted == False)))
+
+    stats = {
+        "total_leads": total_leads or 0,
+        "tier_a": tier_a or 0,
+        "tier_b": tier_b or 0,
+    }
+
     return templates.TemplateResponse(
         "projects/detail.html",
         {
             "request": request,
-            "user": user,
+            "user": get_user_context(current_user),
+            "stats": stats,
             "project": project,
             "statuses": list(ProjectStatus),
             "total_milestones": total_milestones,
@@ -132,9 +157,9 @@ async def project_detail(
 @router.get("/create", response_class=HTMLResponse)
 async def create_project_form(
     request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
     deal_id: Optional[str] = Query(None),
-    db=Depends(get_db),
-    user=Depends(get_current_user),
 ):
     """Show create project form, optionally pre-filled from a won deal."""
     deal = None
@@ -155,11 +180,23 @@ async def create_project_form(
         result = await db.execute(stmt)
         companies = result.scalars().all()
 
+    # Get stats for header
+    total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
+    tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "A", Company.is_deleted == False)))
+    tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "B", Company.is_deleted == False)))
+
+    stats = {
+        "total_leads": total_leads or 0,
+        "tier_a": tier_a or 0,
+        "tier_b": tier_b or 0,
+    }
+
     return templates.TemplateResponse(
         "projects/create.html",
         {
             "request": request,
-            "user": user,
+            "user": get_user_context(current_user),
+            "stats": stats,
             "deal": deal,
             "company": company,
             "statuses": list(ProjectStatus),
@@ -170,6 +207,8 @@ async def create_project_form(
 @router.post("/create", response_class=HTMLResponse)
 async def create_project(
     request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
     deal_id: Optional[str] = Form(None),
     company_id: Optional[str] = Form(None),
     name: str = Form(...),
@@ -179,17 +218,27 @@ async def create_project(
     domain_name: Optional[str] = Form(None),
     hosting_notes: Optional[str] = Form(None),
     credentials_ref: Optional[str] = Form(None),
-    db=Depends(get_db),
-    user=Depends(get_current_user),
 ):
     """Create a new project."""
     # Validate required fields
     if not deal_id and not company_id:
+        # Get stats for header
+        total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
+        tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "A", Company.is_deleted == False)))
+        tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "B", Company.is_deleted == False)))
+
+        stats = {
+            "total_leads": total_leads or 0,
+            "tier_a": tier_a or 0,
+            "tier_b": tier_b or 0,
+        }
+
         return templates.TemplateResponse(
             "projects/create.html",
             {
                 "request": request,
-                "user": user,
+                "user": get_user_context(current_user),
+                "stats": stats,
                 "error": "Either deal_id or company_id is required",
                 "statuses": list(ProjectStatus),
             },
@@ -197,16 +246,29 @@ async def create_project(
         )
 
     # If deal_id provided, get company from deal
+    deal = None
     if deal_id:
         stmt = select(Deal).where(Deal.deal_id == deal_id)
         result = await db.execute(stmt)
         deal = result.scalars().first()
         if not deal:
+            # Get stats for header
+            total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
+            tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "A", Company.is_deleted == False)))
+            tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "B", Company.is_deleted == False)))
+
+            stats = {
+                "total_leads": total_leads or 0,
+                "tier_a": tier_a or 0,
+                "tier_b": tier_b or 0,
+            }
+
             return templates.TemplateResponse(
                 "projects/create.html",
                 {
                     "request": request,
-                    "user": user,
+                    "user": get_user_context(current_user),
+                    "stats": stats,
                     "error": "Deal not found",
                     "statuses": list(ProjectStatus),
                 },
@@ -219,11 +281,23 @@ async def create_project(
         result = await db.execute(stmt)
         existing = result.scalars().first()
         if existing:
+            # Get stats for header
+            total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
+            tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "A", Company.is_deleted == False)))
+            tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "B", Company.is_deleted == False)))
+
+            stats = {
+                "total_leads": total_leads or 0,
+                "tier_a": tier_a or 0,
+                "tier_b": tier_b or 0,
+            }
+
             return templates.TemplateResponse(
                 "projects/create.html",
                 {
                     "request": request,
-                    "user": user,
+                    "user": get_user_context(current_user),
+                    "stats": stats,
                     "error": "Project already exists for this deal",
                     "statuses": list(ProjectStatus),
                 },
@@ -251,7 +325,7 @@ async def create_project(
     db.add(project)
 
     # If created from deal, update deal closed_at
-    if deal_id:
+    if deal:
         deal.closed_at = datetime.utcnow()
 
     await db.commit()
@@ -266,8 +340,8 @@ async def update_project_status(
     request: Request,
     project_id: str,
     status: str = Form(...),
-    db=Depends(get_db),
-    user=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
 ):
     """Update project status (HTMX)."""
     stmt = select(Project).where(Project.project_id == project_id)
@@ -292,10 +366,21 @@ async def update_project_status(
     await db.commit()
     await db.refresh(project)
 
+    # Get stats for header
+    total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
+    tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "A", Company.is_deleted == False)))
+    tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "B", Company.is_deleted == False)))
+
+    stats = {
+        "total_leads": total_leads or 0,
+        "tier_a": tier_a or 0,
+        "tier_b": tier_b or 0,
+    }
+
     # Return updated status badge
     return templates.TemplateResponse(
         "projects/_status_badge.html",
-        {"request": request, "project": project},
+        {"request": request, "project": project, "stats": stats, "user": get_user_context(current_user)},
     )
 
 
@@ -303,8 +388,8 @@ async def update_project_status(
 async def project_milestones(
     request: Request,
     project_id: str,
-    db=Depends(get_db),
-    user=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
 ):
     """Get milestones partial for HTMX."""
     stmt = select(Milestone).where(Milestone.project_id == project_id).order_by(Milestone.due_date)
@@ -325,8 +410,8 @@ async def create_milestone(
     due_date: Optional[str] = Form(None),
     deliverable_link: Optional[str] = Form(None),
     notes: Optional[str] = Form(None),
-    db=Depends(get_db),
-    user=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
 ):
     """Create a new milestone."""
     stmt = select(Project).where(Project.project_id == project_id)
@@ -367,8 +452,8 @@ async def complete_milestone(
     request: Request,
     milestone_id: str,
     deliverable_link: Optional[str] = Form(None),
-    db=Depends(get_db),
-    user=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
 ):
     """Mark milestone as complete."""
     stmt = select(Milestone).where(Milestone.milestone_id == milestone_id)
@@ -396,8 +481,8 @@ async def complete_milestone(
 async def reopen_milestone(
     request: Request,
     milestone_id: str,
-    db=Depends(get_db),
-    user=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
 ):
     """Reopen a completed milestone."""
     stmt = select(Milestone).where(Milestone.milestone_id == milestone_id)
@@ -421,8 +506,8 @@ async def reopen_milestone(
 async def delete_milestone(
     request: Request,
     milestone_id: str,
-    db=Depends(get_db),
-    user=Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
 ):
     """Delete a milestone."""
     stmt = select(Milestone).where(Milestone.milestone_id == milestone_id)

@@ -111,7 +111,8 @@
                             <div class="text-xs text-neutral-500">{{ city.province }}, {{ city.region }}</div>
                         </td>
                         {% for niche in niches %}
-                        {% set cell = matrix.get((city.slug, niche.value)) %}
+                        {% set key = city.slug ~ "|" ~ niche.value %}
+                        {% set cell = matrix.get(key) %}
                         <td class="px-3 py-2 text-center">
                             {% if cell %}
                             <div class="relative" x-data="{ showDetail: false }">
@@ -120,7 +121,7 @@
                                     @click="showDetail = !showDetail"
                                     @click.outside="showDetail = false"
                                     class="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition-all
-                                        {% if cell.status == 'completed' %}bg-green-100 text-green-800
+                                        {% if cell.status == 'done' %}bg-green-100 text-green-800
                                         {% elif cell.status == 'running' %}bg-blue-100 text-blue-800 animate-pulse
                                         {% elif cell.status == 'pending' %}bg-neutral-100 text-neutral-600
                                         {% elif cell.status == 'failed' %}bg-red-100 text-red-800
@@ -190,7 +191,7 @@
                                                 class="flex-1 px-2 py-1.5 text-xs font-medium text-white bg-red-600 rounded hover:bg-red-700"
                                             >Cancel</button>
                                             {% endif %}
-                                            {% if cell.status == 'completed' %}
+                                            {% if cell.status == 'done' %}
                                             <a
                                                 href="/leads?city={{ city.slug }}&niche={{ niche.value }}"
                                                 class="flex-1 px-2 py-1.5 text-xs font-medium text-primary-600 text-center hover:bg-primary-50 rounded"
