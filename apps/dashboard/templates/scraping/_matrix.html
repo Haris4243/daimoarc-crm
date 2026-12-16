@@ -1,0 +1,90 @@
+{# Partial template for the scraping matrix - used by HTMX requests #}
+{% if action_result %}
+<div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4 mb-4" id="action-message">
+    <p class="text-yellow-800">{{ action_result }}</p>
+</div>
+{% endif %}
+<div class="overflow-x-auto">
+    <table class="w-full text-sm">
+        <thead>
+            <tr class="bg-gray-50 border-b border-gray-200">
+                <th class="px-3 py-2 text-left font-medium text-gray-500 sticky left-0 bg-white z-10">City</th>
+                {% for niche in niches %}
+                <th class="px-3 py-2 text-center font-medium text-gray-500">{{ niche.label }}</th>
+                {% endfor %}
+                <th class="px-3 py-2 text-center font-medium text-gray-500">Total</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for city in cities %}
+            <tr class="border-b border-gray-100 hover:bg-gray-50">
+                <td class="px-3 py-2 font-medium text-gray-900 sticky left-0 bg-white z-10">{{ city.name }}</td>
+                {% for niche in niches %}
+                {% set key = city.slug ~ "|" ~ niche.value %}
+                {% set cell = matrix.get(key) %}
+                <td class="px-3 py-2 text-center">
+                    {% if cell %}
+                    <div class="relative group">
+                        {% if cell.status == "running" %}
+                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-yellow-100 text-yellow-800 animate-pulse">
+                            <span class="w-1.5 h-1.5 bg-yellow-400 rounded-full mr-1.5"></span>
+                            Running
+                        </span>
+                        {% elif cell.status == "done" %}
+                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                            <span class="w-1.5 h-1.5 bg-green-500 rounded-full mr-1.5"></span>
+                            Done
+                        </span>
+                        {% elif cell.status == "failed" %}
+                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-red-100 text-red-800">
+                            <span class="w-1.5 h-1.5 bg-red-500 rounded-full mr-1.5"></span>
+                            Failed
+                        </span>
+                        {% elif cell.status == "pending" %}
+                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
+                            Pending
+                        </span>
+                        {% else %}
+                        <span class="inline-flex items-center px-2 py-1 rounded-full text-xs font-medium bg-gray-100 text-gray-600">
+                            {{ cell.status_label }}
+                        </span>
+                        {% endif %}
+                        {% if cell.leads_count > 0 %}
+                        <div class="mt-1 text-xs text-gray-500">{{ cell.leads_count }} leads</div>
+                        {% endif %}
+                        <div class="invisible group-hover:visible absolute bottom-full left-1/2 -translate-x-1/2 mb-2 px-3 py-2 bg-gray-900 text-white text-xs rounded shadow-lg whitespace-nowrap z-10">
+                            <div><strong>City:</strong> {{ city.name }}</div>
+                            <div><strong>Niche:</strong> {{ niche.label }}</div>
+                            <div><strong>Status:</strong> {{ cell.status_label }}</div>
+                            <div><strong>Leads:</strong> {{ cell.leads_count }}</div>
+                            {% if cell.started_at %}
+                            <div><strong>Started:</strong> {{ cell.started_at }}</div>
+                            {% endif %}
+                            {% if cell.completed_at %}
+                            <div><strong>Completed:</strong> {{ cell.completed_at }}</div>
+                            {% endif %}
+                            {% if cell.error %}
+                            <div class="text-red-300"><strong>Error:</strong> {{ cell.error }}</div>
+                            {% endif %}
+                        </div>
+                    </div>
+                    {% else %}
+                    <span class="text-gray-300 text-xs">—</span>
+                    {% endif %}
+                </td>
+                {% endfor %}
+                <td class="px-3 py-2 text-center font-medium text-gray-700">{{ city_totals.get(city.slug, 0) }}</td>
+            </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot class="bg-gray-50 border-t border-gray-200">
+            <tr>
+                <td class="px-3 py-2 font-medium text-gray-500">Total</td>
+                {% for niche in niches %}
+                <td class="px-3 py-2 text-center font-medium text-gray-700">{{ niche_totals.get(niche.value, 0) }}</td>
+                {% endfor %}
+                <td class="px-3 py-2 text-center font-bold text-gray-900">{{ grand_total }}</td>
+            </tr>
+        </tfoot>
+    </table>
+</div>

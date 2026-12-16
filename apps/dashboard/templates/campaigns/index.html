@@ -1,0 +1,36 @@
+{% extends "dashboard.html" %}
+
+{% block title %}Campaigns - DaimoArc{% endblock %}
+
+{% block dashboard_content %}
+<div class="space-y-6">
+    <!-- Page Header -->
+    <div class="flex items-center justify-between">
+        <h1 class="text-2xl font-bold text-neutral-900">Campaigns</h1>
+        <button class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
+            Create Campaign
+        </button>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <div class="bg-white rounded-lg shadow-sm border border-neutral-200 p-6">
+            <p class="text-sm text-neutral-500">Total Campaigns</p>
+            <p class="text-2xl font-bold text-neutral-900">0</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-neutral-200 p-6">
+            <p class="text-sm text-neutral-500">Active Campaigns</p>
+            <p class="text-2xl font-bold text-neutral-900">0</p>
+        </div>
+        <div class="bg-white rounded-lg shadow-sm border border-neutral-200 p-6">
+            <p class="text-sm text-neutral-500">Emails Sent (30d)</p>
+            <p class="text-2xl font-bold text-green-600">0</p>
+        </div>
+    </div>
+
+    <!-- Placeholder Content -->
+    <div class="bg-white rounded-lg shadow-sm border border-neutral-200 p-6">
+        <p class="text-neutral-600">Campaign management feature coming soon.</p>
+    </div>
+</div>
+{% endblock %}
