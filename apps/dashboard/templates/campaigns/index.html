@@ -4,72 +4,62 @@
 
 {% block dashboard_content %}
 <div class="space-y-6">
-    <!-- Page Header -->
-    <div class="flex items-center justify-between">
-        <h1 class="text-2xl font-bold text-neutral-900">Campaigns</h1>
-        <a href="/campaigns/create" class="px-4 py-2 bg-primary-600 text-white rounded-lg hover:bg-primary-700 transition-colors">
-            Create Campaign
-        </a>
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-bold text-neutral-900">Campaigns &amp; Variants</h1>
+            <p class="mt-1 text-sm text-neutral-500">Manage outreach sequences, lead filters, and A/B variants.</p>
+        </div>
+        <a href="/campaigns/create" class="px-4 py-2 text-center bg-primary-600 text-white rounded-lg hover:bg-primary-700">Create Campaign</a>
     </div>
 
-    <!-- Stats Cards -->
-    <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-        <div class="bg-white rounded-lg shadow-sm border border-neutral-200 p-6">
-            <p class="text-sm text-neutral-500">Total Campaigns</p>
-            <p class="text-2xl font-bold text-neutral-900">{{ total_campaigns }}</p>
-        </div>
-        <div class="bg-white rounded-lg shadow-sm border border-neutral-200 p-6">
-            <p class="text-sm text-neutral-500">Active Campaigns</p>
-            <p class="text-2xl font-bold text-neutral-900">{{ active_campaigns }}</p>
-        </div>
-        <div class="bg-white rounded-lg shadow-sm border border-neutral-200 p-6">
-            <p class="text-sm text-neutral-500">Emails Sent (30d)</p>
-            <p class="text-2xl font-bold text-green-600">{{ emails_sent_30d }}</p>
-        </div>
+    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl border border-neutral-200 p-5"><p class="text-sm text-neutral-500">Total Campaigns</p><p class="mt-1 text-3xl font-bold">{{ total_campaigns }}</p></div>
+        <div class="bg-white rounded-xl border border-neutral-200 p-5"><p class="text-sm text-neutral-500">Active Campaigns</p><p class="mt-1 text-3xl font-bold text-green-600">{{ active_campaigns }}</p></div>
+        <div class="bg-white rounded-xl border border-neutral-200 p-5"><p class="text-sm text-neutral-500">Emails Sent (30d)</p><p class="mt-1 text-3xl font-bold">{{ emails_sent_30d }}</p></div>
+        <div class="bg-white rounded-xl border border-neutral-200 p-5"><p class="text-sm text-neutral-500">Status Filter</p><p class="mt-1 text-xl font-semibold">{{ status_filter or 'All' }}</p></div>
     </div>
 
-    <!-- Campaigns List -->
-    <div class="bg-white rounded-lg shadow-sm border border-neutral-200">
-        <div class="px-6 py-4 border-b border-neutral-100">
-            <h2 class="text-lg font-semibold text-neutral-900">All Campaigns</h2>
-        </div>
+    <div class="flex flex-wrap gap-2">
+        <a href="/campaigns" class="px-3 py-1.5 rounded-lg text-sm border {% if not status_filter %}bg-primary-50 border-primary-300 text-primary-700{% else %}bg-white border-neutral-300{% endif %}">All</a>
+        {% for value in ['active', 'draft', 'paused', 'completed'] %}
+        <a href="/campaigns?status={{ value }}" class="px-3 py-1.5 rounded-lg text-sm border {% if status_filter == value %}bg-primary-50 border-primary-300 text-primary-700{% else %}bg-white border-neutral-300{% endif %}">{{ value|title }}</a>
+        {% endfor %}
+    </div>
 
+    <div class="bg-white rounded-xl border border-neutral-200 overflow-hidden">
         {% if campaigns %}
         <div class="overflow-x-auto">
             <table class="min-w-full divide-y divide-neutral-200">
                 <thead class="bg-neutral-50">
                     <tr>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Name</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Status</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Niche</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Deals</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Emails Sent (30d)</th>
-                        <th class="px-6 py-3 text-left text-xs font-medium text-neutral-500 uppercase tracking-wider">Created</th>
+                        <th class="px-5 py-3 text-left text-xs font-medium text-neutral-500 uppercase">Campaign</th>
+                        <th class="px-5 py-3 text-left text-xs font-medium text-neutral-500 uppercase">Filters</th>
+                        <th class="px-5 py-3 text-left text-xs font-medium text-neutral-500 uppercase">Sequence</th>
+                        <th class="px-5 py-3 text-left text-xs font-medium text-neutral-500 uppercase">Variants</th>
+                        <th class="px-5 py-3 text-left text-xs font-medium text-neutral-500 uppercase">Performance</th>
+                        <th class="px-5 py-3 text-left text-xs font-medium text-neutral-500 uppercase">Status</th>
                     </tr>
                 </thead>
-                <tbody class="bg-white divide-y divide-neutral-100">
+                <tbody class="divide-y divide-neutral-100">
                     {% for item in campaigns %}
+                    {% set campaign = item.campaign %}
                     <tr class="hover:bg-neutral-50">
-                        <td class="px-6 py-4 whitespace-nowrap text-sm font-medium text-neutral-900">
-                            {{ item.campaign.name or 'Untitled Campaign' }}
+                        <td class="px-5 py-4">
+                            <a href="/campaigns/{{ campaign.campaign_id }}" class="font-semibold text-neutral-900 hover:text-primary-700">{{ campaign.name }}</a>
+                            <p class="text-xs text-neutral-500 mt-1">{{ campaign.language|upper }} · Created {{ campaign.created_at.strftime('%Y-%m-%d') if campaign.created_at else '-' }}</p>
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap">
-                            <span class="inline-flex items-center px-2 py-0.5 rounded-full text-xs font-medium
-                                {% if item.campaign.status == 'active' %}bg-green-100 text-green-800{% elif item.campaign.status == 'draft' %}bg-gray-100 text-gray-800{% elif item.campaign.status == 'paused' %}bg-yellow-100 text-yellow-800{% else %}bg-blue-100 text-blue-800{% endif %}">
-                                {{ item.campaign.status or 'draft' }}
-                            </span>
+                        <td class="px-5 py-4 text-sm text-neutral-600">
+                            <p>{{ campaign.niche_filter.value|replace('_', ' ')|title if campaign.niche_filter else 'All niches' }}</p>
+                            <p class="text-xs text-neutral-500">Tier {{ campaign.tier_filter or 'All' }} · Cap {{ campaign.daily_cap_override or 'Default' }}</p>
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-neutral-600">
-                            {{ item.campaign.niche_filter.value if item.campaign.niche_filter else 'All' }}
+                        <td class="px-5 py-4 text-sm">{{ item.sequence_count }} steps</td>
+                        <td class="px-5 py-4 text-sm">{{ item.active_variant_count }} active / {{ item.variant_count }}</td>
+                        <td class="px-5 py-4 text-sm">
+                            <p>{{ item.sends }} sends · {{ item.reply_rate }}% replies</p>
+                            <p class="text-xs text-neutral-500">{{ item.positive_replies }} positive replies</p>
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-neutral-600">
-                            {{ item.deals_count }}
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-neutral-600">
-                            {{ item.emails_sent_30d }}
-                        </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm text-neutral-500">
-                            {{ item.campaign.created_at.strftime('%Y-%m-%d') if item.campaign.created_at else '-' }}
+                        <td class="px-5 py-4">
+                            <span class="inline-flex px-2 py-1 rounded-full text-xs font-medium {% if campaign.status == 'active' %}bg-green-100 text-green-800{% elif campaign.status == 'paused' %}bg-yellow-100 text-yellow-800{% else %}bg-neutral-100 text-neutral-700{% endif %}">{{ campaign.status|title }}</span>
                         </td>
                     </tr>
                     {% endfor %}
@@ -77,11 +67,9 @@
             </table>
         </div>
         {% else %}
-        <div class="px-6 py-12 text-center text-neutral-500">
-            <p class="text-sm">No campaigns found.</p>
-            <a href="/campaigns/create" class="mt-2 inline-block text-primary-600 hover:text-primary-700">
-                Create your first campaign →
-            </a>
+        <div class="px-6 py-14 text-center">
+            <p class="text-neutral-600">No campaigns found.</p>
+            <a href="/campaigns/create" class="mt-3 inline-block text-primary-700 font-medium">Create your first campaign →</a>
         </div>
         {% endif %}
     </div>

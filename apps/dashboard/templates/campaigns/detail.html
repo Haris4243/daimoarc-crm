@@ -1,0 +1,78 @@
+{% extends "dashboard.html" %}
+
+{% block title %}{{ campaign.name }} - Campaign - DaimoArc{% endblock %}
+
+{% block dashboard_content %}
+<div class="space-y-6">
+    <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
+        <div>
+            <a href="/campaigns" class="text-sm text-primary-700">← Campaigns</a>
+            <h1 class="mt-2 text-2xl font-bold text-neutral-900">{{ campaign.name }}</h1>
+            <p class="text-sm text-neutral-500">{{ campaign.language|upper }} · Tier {{ campaign.tier_filter or 'All' }} · {{ campaign.niche_filter.value|replace('_', ' ')|title if campaign.niche_filter else 'All niches' }}</p>
+        </div>
+        <form method="post" action="/campaigns/{{ campaign.campaign_id }}/status" class="flex items-center gap-2">
+            <select name="status" class="rounded-lg border-neutral-300 text-sm"><option value="draft" {% if campaign.status == 'draft' %}selected{% endif %}>Draft</option><option value="active" {% if campaign.status == 'active' %}selected{% endif %}>Active</option><option value="paused" {% if campaign.status == 'paused' %}selected{% endif %}>Paused</option><option value="completed" {% if campaign.status == 'completed' %}selected{% endif %}>Completed</option></select>
+            <button class="px-3 py-2 rounded-lg bg-primary-600 text-white text-sm">Apply</button>
+        </form>
+    </div>
+
+    <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+        <div class="bg-white rounded-xl border p-4"><p class="text-sm text-neutral-500">Sends</p><p class="text-2xl font-bold">{{ total_sends }}</p></div>
+        <div class="bg-white rounded-xl border p-4"><p class="text-sm text-neutral-500">Replies</p><p class="text-2xl font-bold">{{ total_replies }}</p></div>
+        <div class="bg-white rounded-xl border p-4"><p class="text-sm text-neutral-500">Reply rate</p><p class="text-2xl font-bold">{{ reply_rate }}%</p></div>
+        <div class="bg-white rounded-xl border p-4"><p class="text-sm text-neutral-500">Positive replies</p><p class="text-2xl font-bold">{{ total_positive }}</p></div>
+    </div>
+
+    <section class="bg-white rounded-xl border border-neutral-200 p-5">
+        <h2 class="text-lg font-semibold">Sequence</h2>
+        <div class="mt-4 space-y-3">
+            {% for step in sequences %}
+            <form method="post" action="/campaigns/{{ campaign.campaign_id }}/sequence/{{ step.step_id }}" class="grid grid-cols-[80px_1fr_auto] items-center gap-3 rounded-lg border border-neutral-200 p-3">
+                <span class="text-sm font-semibold">Step {{ step.step_number }}</span>
+                <div><p class="text-sm text-neutral-600">{{ step.prompt_template_ref or 'Default prompt' }}</p></div>
+                <div class="flex items-center gap-2"><label class="text-xs text-neutral-500">Delay (business days)</label><input type="number" name="delay_business_days" min="0" value="{{ step.delay_business_days }}" class="w-20 rounded-lg border-neutral-300 text-sm"><button class="px-3 py-1.5 rounded-lg border text-sm">Save</button></div>
+            </form>
+            {% else %}
+            <p class="text-sm text-neutral-500">No sequence steps configured.</p>
+            {% endfor %}
+        </div>
+    </section>
+
+    <section class="space-y-4">
+        <h2 class="text-lg font-semibold">Email Variants</h2>
+        {% for step_number in [1,2,3] %}
+        <div class="bg-white rounded-xl border border-neutral-200 overflow-hidden">
+            <div class="px-5 py-3 bg-neutral-50 border-b font-medium">Step {{ step_number }}</div>
+            {% if variants[step_number] %}
+            <div class="divide-y">
+                {% for variant in variants[step_number] %}
+                <div class="p-5">
+                    <div class="flex items-start justify-between gap-3">
+                        <div>
+                            <p class="font-semibold">Variant {{ variant.label or '-' }} {% if not variant.active %}<span class="ml-2 text-xs text-neutral-500">Disabled</span>{% endif %}</p>
+                            <p class="mt-1 text-sm text-neutral-700"><strong>Subject:</strong> {{ variant.subject_template or '-' }}</p>
+                            <p class="mt-1 text-sm text-neutral-600"><strong>Opener:</strong> {{ variant.opener_style or '-' }}</p>
+                            <p class="mt-1 text-sm text-neutral-600"><strong>CTA:</strong> {{ variant.cta_style or '-' }}</p>
+                        </div>
+                        <form method="post" action="/campaigns/{{ campaign.campaign_id }}/variants/{{ variant.variant_id }}/toggle">
+                            <button class="px-3 py-1.5 rounded-lg border text-sm {% if variant.active %}text-red-700{% else %}text-green-700{% endif %}">{% if variant.active %}Disable{% else %}Enable{% endif %}</button>
+                        </form>
+                    </div>
+                    <div class="mt-3 grid grid-cols-4 gap-3 max-w-xl text-sm">
+                        <div><span class="text-neutral-500">Sends</span><p class="font-semibold">{{ variant.sends or 0 }}</p></div>
+                        <div><span class="text-neutral-500">Replies</span><p class="font-semibold">{{ variant.replies or 0 }}</p></div>
+                        <div><span class="text-neutral-500">Positive</span><p class="font-semibold">{{ variant.positive_replies or 0 }}</p></div>
+                        <div><span class="text-neutral-500">Reply rate</span><p class="font-semibold">{{ ((variant.replies or 0) / (variant.sends or 1) * 100)|round(1) }}%</p></div>
+                    </div>
+                    {% if (variant.sends or 0) < 100 %}<p class="mt-3 text-xs text-amber-700">Sample size below 100 sends; do not promote a winner based on this result.</p>{% endif %}
+                </div>
+                {% endfor %}
+            </div>
+            {% else %}
+            <p class="p-5 text-sm text-neutral-500">No variants configured for this step.</p>
+            {% endif %}
+        </div>
+        {% endfor %}
+    </section>
+</div>
+{% endblock %}
