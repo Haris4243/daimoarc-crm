@@ -38,7 +38,7 @@
         </div>
         <div class="flex items-center gap-3">
             <div id="task-status-{{ task.task_id }}" class="status-container">
-                {% include "tasks/_status_badge.html" with context task=task %}
+                {% include "tasks/_status_badge.html" %}
                 {% if task.status.value != 'done' %}
                 <form hx-post="/tasks/{{ task.task_id }}/update-status" hx-target="#task-status-{{ task.task_id }}" hx-swap="outerHTML" class="status-container">
                     <select name="status" onchange="this.form.submit()" class="px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
@@ -109,7 +109,7 @@
                             {{ task.due_date.strftime('%d %B %Y') }}
                         </p>
                         {% if is_overdue %}
-                        <p class="text-sm text-red-600 mt-1">Overdue by {{ abs(days_until_due) }} day{{ 's' if abs(days_until_due) != 1 else '' }}</p>
+                        <p class="text-sm text-red-600 mt-1">Overdue by {{ overdue_by_days }} day{{ 's' if overdue_by_days != 1 else '' }}</p>
                         {% elif days_until_due is not none %}
                         <p class="text-sm {% if days_until_due <= 3 %}text-amber-600{% else %}text-neutral-500{% endif %} mt-1">
                             {% if days_until_due == 0 %}Due today{% elif days_until_due == 1 %}Due tomorrow{% else %}In {{ days_until_due }} days{% endif %}

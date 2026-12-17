@@ -179,7 +179,20 @@ async def tasks_list(
         "tier_b": tier_b or 0,
     }
 
+    if request.headers.get("HX-Target") == "tasks-table-container":
+        return templates.TemplateResponse(
+            request,
+            "tasks/_table.html",
+            {
+                "request": request,
+                "tasks": tasks,
+                "now": datetime.utcnow(),
+                "due_soon_cutoff": datetime.utcnow() + timedelta(days=3),
+            },
+        )
+
     return templates.TemplateResponse(
+        request,
         "tasks/list.html",
         {
             "request": request,
@@ -201,7 +214,27 @@ async def tasks_list(
             "total": total,
             "per_page": per_page,
             "summary": summary,
+            "now": datetime.utcnow(),
+            "due_soon_cutoff": datetime.utcnow() + timedelta(days=3),
         },
+    )
+
+
+@router.get("/create", response_class=HTMLResponse)
+async def create_task_form_route(
+    request: Request,
+    related_type: Optional[str] = Query(None),
+    related_id: Optional[str] = Query(None),
+    db=Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Static create route, declared before the task detail route."""
+    return await create_task_form(
+        request=request,
+        related_type=related_type,
+        related_id=related_id,
+        db=db,
+        current_user=current_user,
     )
 
 
@@ -213,6 +246,9 @@ async def task_detail(
     current_user: User = Depends(require_auth),
 ):
     """Task detail page."""
+    if task_id == "create":
+        return await create_task_form(request, None, None, db, current_user)
+
     stmt = select(Task).options(
         joinedload(Task.deal),
     ).where(Task.task_id == task_id)
@@ -243,6 +279,7 @@ async def task_detail(
     }
 
     return templates.TemplateResponse(
+        request,
         "tasks/detail.html",
         {
             "request": request,
@@ -254,6 +291,7 @@ async def task_detail(
             "priorities": list(TaskPriority),
             "days_until_due": days_until_due,
             "is_overdue": is_overdue,
+            "overdue_by_days": abs(days_until_due) if days_until_due is not None and days_until_due < 0 else 0,
         },
     )
 
@@ -308,6 +346,7 @@ async def update_task_status(
 
     # Return updated status badge
     return templates.TemplateResponse(
+        request,
         "tasks/_status_badge.html",
         {"request": request, "task": task, "stats": stats, "user": get_user_context(current_user)},
     )
@@ -335,7 +374,6 @@ async def delete_task(
     return HTMLResponse("")
 
 
-@router.get("/create", response_class=HTMLResponse)
 async def create_task_form(
     request: Request,
     related_type: Optional[str] = Query(None),
@@ -368,6 +406,7 @@ async def create_task_form(
     }
 
     return templates.TemplateResponse(
+        request,
         "tasks/create.html",
         {
             "request": request,

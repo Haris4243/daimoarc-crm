@@ -10,10 +10,15 @@
             <h1 class="text-2xl font-bold text-neutral-900">Tasks</h1>
             <p class="text-neutral-500 mt-1">Manage tasks, reminders, and follow-ups</p>
         </div>
-        <a href="/tasks/create" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">
-            <svg class="w-5 h-5 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
-            New Task
-        </a>
+        <div class="flex items-center gap-2">
+            <a href="/crm" class="btn-secondary px-4 py-2 rounded-lg text-sm font-medium">
+                Back to CRM
+            </a>
+            <a href="/tasks/create" class="btn-primary px-4 py-2 rounded-lg text-sm font-medium">
+                <svg class="w-5 h-5 inline mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/></svg>
+                New Task
+            </a>
+        </div>
     </div>
 
     <!-- Summary Cards -->
@@ -139,7 +144,7 @@
 
     <!-- Tasks Table -->
     <div id="tasks-table-container">
-        {% include "tasks/_table.html" with context %}
+        {% include "tasks/_table.html" %}
     </div>
 
     <!-- Pagination -->

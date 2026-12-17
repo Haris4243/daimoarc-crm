@@ -75,11 +75,11 @@
                     </td>
                     <td class="hidden lg:table-cell">
                         {% if task.due_date %}
-                        <span class="{% if task.due_date < now and task.status.value in ['pending', 'in_progress'] %}text-red-600 font-medium{% elif task.due_date <= now + timedelta(days=3) and task.status.value in ['pending', 'in_progress'] %}text-amber-600{% else %}text-neutral-600{% endif %} text-sm">
+                        <span class="{% if task.due_date < now and task.status.value in ['pending', 'in_progress'] %}text-red-600 font-medium{% elif task.due_date <= due_soon_cutoff and task.status.value in ['pending', 'in_progress'] %}text-amber-600{% else %}text-neutral-600{% endif %} text-sm">
                             {{ task.due_date.strftime('%d/%m/%Y') }}
                             {% if task.due_date < now and task.status.value in ['pending', 'in_progress'] %}
                             <span class="ml-1 text-xs text-red-600 font-medium">Overdue</span>
-                            {% elif task.due_date <= now + timedelta(days=3) and task.status.value in ['pending', 'in_progress'] %}
+                            {% elif task.due_date <= due_soon_cutoff and task.status.value in ['pending', 'in_progress'] %}
                             <span class="ml-1 text-xs text-amber-600 font-medium">Soon</span>
                             {% endif %}
                         </span>
@@ -89,7 +89,7 @@
                     </td>
                     <td>
                         <div id="task-status-{{ task.task_id }}">
-                            {% include "tasks/_status_badge.html" with context task=task %}
+                            {% include "tasks/_status_badge.html" %}
                         </div>
                     </td>
                     <td>
