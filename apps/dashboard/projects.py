@@ -33,6 +33,8 @@ async def projects_list(
     stmt = select(Project).options(
         joinedload(Project.company),
         joinedload(Project.deal),
+        selectinload(Project.milestones),
+        selectinload(Project.payments),
     )
 
     if status:
@@ -76,6 +78,7 @@ async def projects_list(
     }
 
     return templates.TemplateResponse(
+        request,
         "projects/list.html",
         {
             "request": request,
@@ -88,6 +91,55 @@ async def projects_list(
             "total_pages": total_pages,
             "total": total,
             "per_page": per_page,
+            "now": datetime.utcnow(),
+        },
+    )
+
+
+@router.get("/create", response_class=HTMLResponse)
+async def create_project_form(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+    deal_id: Optional[str] = Query(None),
+):
+    """Show create project form, optionally pre-filled from a won deal."""
+    deal = None
+    company = None
+    companies = []
+
+    if deal_id:
+        stmt = select(Deal).options(
+            joinedload(Deal.company),
+            joinedload(Deal.contact),
+        ).where(Deal.deal_id == deal_id)
+        result = await db.execute(stmt)
+        deal = result.scalars().unique().first()
+        if deal:
+            company = deal.company
+    else:
+        stmt = select(Company).where(Company.is_deleted == False).order_by(Company.business_name)
+        result = await db.execute(stmt)
+        companies = result.scalars().all()
+
+    total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
+    tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "A", Company.is_deleted == False)))
+    tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "B", Company.is_deleted == False)))
+    stats = {"total_leads": total_leads or 0, "tier_a": tier_a or 0, "tier_b": tier_b or 0}
+
+    return templates.TemplateResponse(
+        request,
+        "projects/create.html",
+        {
+            "request": request,
+            "user": get_user_context(current_user),
+            "stats": stats,
+            "deal": deal,
+            "company": company,
+            "companies": companies,
+            "statuses": list(ProjectStatus),
+            "ProjectStatus": ProjectStatus,
+            "now": datetime.utcnow(),
         },
     )
 
@@ -136,6 +188,7 @@ async def project_detail(
     }
 
     return templates.TemplateResponse(
+        request,
         "projects/detail.html",
         {
             "request": request,
@@ -150,56 +203,8 @@ async def project_detail(
             "paid_payments": paid_payments,
             "pending_payments": pending_payments,
             "overdue_payments": overdue_payments,
-        },
-    )
-
-
-@router.get("/create", response_class=HTMLResponse)
-async def create_project_form(
-    request: Request,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_auth),
-    deal_id: Optional[str] = Query(None),
-):
-    """Show create project form, optionally pre-filled from a won deal."""
-    deal = None
-    company = None
-
-    if deal_id:
-        stmt = select(Deal).options(
-            joinedload(Deal.company),
-            joinedload(Deal.contact),
-        ).where(Deal.deal_id == deal_id)
-        result = await db.execute(stmt)
-        deal = result.scalars().unique().first()
-        if deal:
-            company = deal.company
-    else:
-        # Get all companies for dropdown
-        stmt = select(Company).where(Company.is_deleted == False).order_by(Company.business_name)
-        result = await db.execute(stmt)
-        companies = result.scalars().all()
-
-    # Get stats for header
-    total_leads = await db.scalar(select(func.count(Company.company_id)).where(Company.is_deleted == False))
-    tier_a = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "A", Company.is_deleted == False)))
-    tier_b = await db.scalar(select(func.count(Company.company_id)).where(and_(Company.tier == "B", Company.is_deleted == False)))
-
-    stats = {
-        "total_leads": total_leads or 0,
-        "tier_a": tier_a or 0,
-        "tier_b": tier_b or 0,
-    }
-
-    return templates.TemplateResponse(
-        "projects/create.html",
-        {
-            "request": request,
-            "user": get_user_context(current_user),
-            "stats": stats,
-            "deal": deal,
-            "company": company,
-            "statuses": list(ProjectStatus),
+            "ProjectStatus": ProjectStatus,
+            "now": datetime.utcnow(),
         },
     )
 
@@ -234,6 +239,7 @@ async def create_project(
         }
 
         return templates.TemplateResponse(
+            request,
             "projects/create.html",
             {
                 "request": request,
@@ -264,6 +270,7 @@ async def create_project(
             }
 
             return templates.TemplateResponse(
+                request,
                 "projects/create.html",
                 {
                     "request": request,
@@ -293,6 +300,7 @@ async def create_project(
             }
 
             return templates.TemplateResponse(
+                request,
                 "projects/create.html",
                 {
                     "request": request,
@@ -379,6 +387,7 @@ async def update_project_status(
 
     # Return updated status badge
     return templates.TemplateResponse(
+        request,
         "projects/_status_badge.html",
         {"request": request, "project": project, "stats": stats, "user": get_user_context(current_user)},
     )
@@ -397,6 +406,7 @@ async def project_milestones(
     milestones = result.scalars().all()
 
     return templates.TemplateResponse(
+        request,
         "projects/_milestones.html",
         {"request": request, "milestones": milestones, "project_id": project_id},
     )
@@ -442,6 +452,7 @@ async def create_milestone(
     milestones = result.scalars().all()
 
     return templates.TemplateResponse(
+        request,
         "projects/_milestones.html",
         {"request": request, "milestones": milestones, "project_id": project_id},
     )
@@ -472,6 +483,7 @@ async def complete_milestone(
 
     # Return updated milestone
     return templates.TemplateResponse(
+        request,
         "projects/_milestone_item.html",
         {"request": request, "milestone": milestone},
     )
@@ -497,6 +509,7 @@ async def reopen_milestone(
     await db.refresh(milestone)
 
     return templates.TemplateResponse(
+        request,
         "projects/_milestone_item.html",
         {"request": request, "milestone": milestone},
     )
@@ -527,6 +540,7 @@ async def delete_milestone(
     milestones = result.scalars().all()
 
     return templates.TemplateResponse(
+        request,
         "projects/_milestones.html",
         {"request": request, "milestones": milestones, "project_id": project_id},
     )

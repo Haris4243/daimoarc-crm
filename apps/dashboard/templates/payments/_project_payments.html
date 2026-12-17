@@ -1,8 +1,8 @@
 {# Payments partial for project detail page #}
-<div class="space-y-3">
+<div id="payments-container" class="space-y-3 payments-section">
     <!-- Add Payment Form -->
     <form hx-post="/payments/project/{{ project_id }}/add"
-          hx-target="closest .payments-section"
+          hx-target="#payments-container"
           hx-swap="outerHTML"
           class="bg-neutral-50 rounded-lg p-4 space-y-3">
         <h4 class="font-medium text-neutral-900">Add Payment</h4>
@@ -30,7 +30,6 @@
                     <option value="pending">Pending</option>
                     <option value="paid">Paid</option>
                     <option value="overdue">Overdue</option>
-                    <option value="cancelled">Cancelled</option>
                 </select>
             </div>
         </div>

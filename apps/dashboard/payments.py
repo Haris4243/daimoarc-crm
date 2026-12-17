@@ -287,6 +287,7 @@ async def project_payments(
     }
 
     return templates.TemplateResponse(
+        request,
         "payments/_project_payments.html",
         {
             "request": request,
@@ -298,6 +299,7 @@ async def project_payments(
             "overdue": overdue,
             "stats": stats,
             "user": get_user_context(current_user),
+            "PaymentStatus": PaymentStatus,
         },
     )
 
@@ -311,7 +313,6 @@ async def add_payment(
     due_date: str = Form(...),
     status: str = Form(PaymentStatus.PENDING.value),
     invoice_ref: Optional[str] = Form(None),
-    notes: Optional[str] = Form(None),
     db=Depends(get_db),
     current_user: User = Depends(require_auth),
 ):
@@ -338,7 +339,6 @@ async def add_payment(
         due_date=parsed_due,
         status=status_enum,
         invoice_ref=invoice_ref,
-        notes=notes,
     )
 
     db.add(payment)
@@ -367,6 +367,7 @@ async def add_payment(
     }
 
     return templates.TemplateResponse(
+        request,
         "payments/_project_payments.html",
         {
             "request": request,
@@ -378,5 +379,6 @@ async def add_payment(
             "overdue": overdue,
             "stats": stats,
             "user": get_user_context(current_user),
+            "PaymentStatus": PaymentStatus,
         },
     )

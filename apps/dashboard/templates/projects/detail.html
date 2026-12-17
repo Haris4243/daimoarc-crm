@@ -16,10 +16,12 @@
             </div>
         </div>
         <div class="flex items-center gap-3">
-            {% include "projects/_status_badge.html" with context project=project %}
+            <div id="project-status-container">
+                {% include "projects/_status_badge.html" %}
+            </div>
             {% if project.status != ProjectStatus.CANCELLED and project.status != ProjectStatus.LIVE %}
-            <form hx-post="/projects/{{ project.project_id }}/update-status" hx-target="closest .status-container" hx-swap="outerHTML" class="status-container">
-                <select name="status" onchange="this.form.submit()" class="px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
+            <form id="project-status-form" hx-post="/projects/{{ project.project_id }}/update-status" hx-target="#project-status-container" hx-swap="innerHTML" hx-on::after-request="if(event.detail.successful) window.location.reload()">
+                <select name="status" onchange="this.form.requestSubmit()" class="px-3 py-2 border border-neutral-300 rounded-lg text-sm focus:ring-2 focus:ring-primary-500 focus:border-primary-500">
                     {% for s in statuses %}
                     <option value="{{ s.value }}" {% if project.status == s %}selected{% endif %}>
                         {{ s.value.replace('_', ' ').title() }}
@@ -86,12 +88,14 @@
                 </div>
 
                 <div id="milestones-container" class="p-6">
-                    {% include "projects/_milestones.html" with context milestones=project.milestones, project_id=project.project_id %}
+                    {% set milestones = project.milestones %}
+                    {% set project_id = project.project_id %}
+                    {% include "projects/_milestones.html" %}
                 </div>
 
                 <!-- Add Milestone Form -->
                 <div id="milestone-form" class="hidden px-6 pb-6">
-                    <form hx-post="/projects/{{ project.project_id }}/milestones" hx-target="#milestones-container" hx-swap="innerHTML">
+                    <form hx-post="/projects/{{ project.project_id }}/milestones" hx-target="#milestones-container" hx-swap="innerHTML" hx-on::after-request="if(event.detail.successful) hideMilestoneForm();">
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                             <div class="sm:col-span-2">
                                 <label class="block text-xs font-medium text-neutral-500 mb-1">Milestone Name</label>
@@ -119,13 +123,8 @@
             </div>
 
             <!-- Payments Summary (HTMX partial) -->
-            <div class="bg-white rounded-lg border border-neutral-200 p-6 payments-section" hx-get="/payments/project/{{ project.project_id }}" hx-trigger="load">
+            <div id="payments-container" class="bg-white rounded-lg border border-neutral-200 p-6 payments-section" hx-get="/payments/project/{{ project.project_id }}" hx-trigger="load">
                 <div class="text-center py-8 text-neutral-500">Loading payments...</div>
-            </div>
-
-            <!-- Retainers Summary (HTMX partial) -->
-            <div class="bg-white rounded-lg border border-neutral-200 p-6" hx-get="/retainers/project/{{ project.project_id }}" hx-trigger="load">
-                <div class="text-center py-8 text-neutral-500">Loading retainers...</div>
             </div>
         </div>
 
@@ -190,12 +189,12 @@
             <div class="bg-white rounded-lg border border-neutral-200 p-6">
                 <h3 class="text-lg font-semibold text-neutral-900 mb-4">Quick Actions</h3>
                 <div class="space-y-2">
-                    <a href="/projects/{{ project.project_id }}/create-milestone" class="btn-secondary w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg">
+                    <button type="button" onclick="showMilestoneForm(); document.getElementById('milestone-form').scrollIntoView({behavior: 'smooth'});" class="btn-secondary w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg">
                         Add Milestone
-                    </a>
-                    <a href="/payments/create?project_id={{ project.project_id }}" class="btn-secondary w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg">
+                    </button>
+                    <button type="button" onclick="document.querySelector('.payments-section')?.scrollIntoView({behavior: 'smooth'}); setTimeout(() => document.querySelector('.payments-section select[name=kind]')?.focus(), 300);" class="btn-secondary w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg">
                         Record Payment
-                    </a>
+                    </button>
                     {% if project.status != ProjectStatus.CANCELLED and project.status != ProjectStatus.LIVE %}
                     <a href="/tasks/create?related_type=project&related_id={{ project.project_id }}" class="btn-secondary w-full inline-flex items-center justify-center gap-2 px-4 py-2 rounded-lg">
                         Create Task

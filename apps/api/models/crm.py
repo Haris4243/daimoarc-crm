@@ -95,12 +95,12 @@ class Milestone(Base, TimestampMixin):
 
     __tablename__ = "project_milestones"
 
-    id = Column(String(36), primary_key=True, default=lambda: str(uuid4()))
+    milestone_id = Column("milestone_id", String(36), primary_key=True, default=lambda: str(uuid4()))
     project_id = Column(String(36), ForeignKey("projects.project_id"), nullable=False)
 
     @property
-    def milestone_id(self):
-        return self.id
+    def id(self):
+        return self.milestone_id
 
     milestone = Column(String(100), nullable=False)
     due_date = Column(DateTime, nullable=True)

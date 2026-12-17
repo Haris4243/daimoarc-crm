@@ -2,7 +2,8 @@
 {% if milestones %}
 <div class="space-y-3" id="milestones-list">
     {% for ms in milestones %}
-    {% include "projects/_milestone_item.html" with context milestone=ms %}
+    {% set milestone = ms %}
+    {% include "projects/_milestone_item.html" %}
     {% endfor %}
 </div>
 {% else %}

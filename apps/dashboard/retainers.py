@@ -125,6 +125,7 @@ async def retainers_list(
     }
 
     return templates.TemplateResponse(
+        request,
         "retainers/list.html",
         {
             "request": request,
@@ -183,6 +184,7 @@ async def retainer_detail(
     }
 
     return templates.TemplateResponse(
+        request,
         "retainers/detail.html",
         {
             "request": request,
@@ -240,6 +242,7 @@ async def update_retainer_status(
 
     # Return updated status badge
     return templates.TemplateResponse(
+        request,
         "retainers/_status_badge.html",
         {"request": request, "retainer": retainer, "stats": stats, "user": get_user_context(current_user)},
     )
@@ -297,6 +300,7 @@ async def create_retainer(
     retainers = result.scalars().all()
 
     return templates.TemplateResponse(
+        request,
         "retainers/_list.html",
         {
             "request": request,

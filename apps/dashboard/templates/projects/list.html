@@ -10,10 +10,13 @@
             <h1 class="text-2xl font-bold text-neutral-900">Projects</h1>
             <p class="text-neutral-500 mt-1">Track delivery of won deals</p>
         </div>
-        <a href="/projects/create" class="btn-primary inline-flex items-center gap-2 px-4 py-2 rounded-lg">
-            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
-            New Project
-        </a>
+        <div class="flex items-center gap-2">
+            <a href="/crm" class="btn-secondary px-4 py-2 rounded-lg text-sm font-medium">Back to CRM</a>
+            <a href="/projects/create" class="btn-primary inline-flex items-center gap-2 px-4 py-2 rounded-lg">
+                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 6v6m0 0v6m0-6h6m-6 0H6"/></svg>
+                New Project
+            </a>
+        </div>
     </div>
 
     <!-- Filters -->
@@ -68,7 +71,7 @@
                             <p class="text-sm text-neutral-900">{{ project.company.business_name if project.company else 'N/A' }}</p>
                         </td>
                         <td class="px-6 py-4">
-                            {% include "projects/_status_badge.html" with context project=project %}
+                            {% include "projects/_status_badge.html" %}
                         </td>
                         <td class="px-6 py-4">
                             {% set total_ms = project.milestones|length if project.milestones else 0 %}
