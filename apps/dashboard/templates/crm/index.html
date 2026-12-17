@@ -48,7 +48,7 @@
     </div>
 
     <!-- Quick Links Grid -->
-    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
         <!-- Deals Kanban -->
         <div class="bg-white rounded-lg border border-neutral-200 p-4">
             <div class="flex items-center justify-between mb-3">
@@ -106,6 +106,46 @@
                     <span class="text-sm font-medium text-red-600">{{ payment_summary.overdue_count }} (€{{ "{:,.0f}".format(payment_summary.overdue_amount or 0) }})</span>
                 </div>
                 {% endif %}
+            </div>
+        </div>
+
+        <!-- Retainers -->
+        <div class="bg-white rounded-lg border border-neutral-200 p-4">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-lg font-semibold text-neutral-900">Retainers</h2>
+                <a href="/retainers" class="text-sm text-primary-600 hover:text-primary-700">View All →</a>
+            </div>
+            <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-neutral-600">Active</span>
+                    <span class="text-sm font-medium text-green-600">{{ retainer_summary.active or 0 }}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-neutral-600">Paused</span>
+                    <span class="text-sm font-medium text-neutral-900">{{ retainer_summary.paused or 0 }}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-neutral-600">MRR</span>
+                    <span class="text-sm font-medium text-primary-600">€{{ "{:,.0f}".format(retainer_summary.mrr or 0) }}</span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tasks -->
+        <div class="bg-white rounded-lg border border-neutral-200 p-4">
+            <div class="flex items-center justify-between mb-3">
+                <h2 class="text-lg font-semibold text-neutral-900">Tasks</h2>
+                <a href="/tasks" class="text-sm text-primary-600 hover:text-primary-700">View All →</a>
+            </div>
+            <div class="space-y-2">
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-neutral-600">Pending</span>
+                    <span class="text-sm font-medium text-neutral-900">{{ task_summary.pending or 0 }}</span>
+                </div>
+                <div class="flex items-center justify-between">
+                    <span class="text-sm text-neutral-600">Overdue</span>
+                    <span class="text-sm font-medium text-red-600">{{ task_summary.overdue or 0 }}</span>
+                </div>
             </div>
         </div>
     </div>

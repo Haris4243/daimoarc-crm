@@ -63,6 +63,96 @@ async def deals_kanban(
         "stages": stages})
 
 
+@router.get("/board", response_class=HTMLResponse)
+async def deals_board(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Return the kanban columns for HTMX board refreshes."""
+    stages = ["interested", "call_scheduled", "proposal_sent", "won", "lost"]
+    deals_by_stage = {}
+    pipeline_value = {}
+    for stage in stages:
+        result = await db.execute(
+            select(Deal)
+            .options(
+                selectinload(Deal.company),
+                selectinload(Deal.contact),
+            )
+            .where(Deal.stage == DealStage(stage))
+            .order_by(desc(Deal.updated_at))
+        )
+        deals_by_stage[stage] = result.scalars().all()
+        value = await db.scalar(
+            select(func.sum(Deal.value_eur)).where(Deal.stage == DealStage(stage))
+        )
+        pipeline_value[stage] = value or 0
+
+    counts = {stage: len(deals) for stage, deals in deals_by_stage.items()}
+    return templates.TemplateResponse(
+        request,
+        "deals/_board.html",
+        {
+            "request": request,
+            "deals_by_stage": deals_by_stage,
+            "pipeline_value": pipeline_value,
+            "counts": counts,
+            "stages": stages,
+        },
+    )
+
+
+@router.get("/create", response_class=HTMLResponse)
+async def create_deal_form_before_detail(
+    request: Request,
+    inbound_id: Optional[str] = Query(None),
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Create deal form (declared before /{deal_id} to avoid route shadowing)."""
+    inbound = None
+    company = None
+    contact = None
+
+    if inbound_id:
+        result = await db.execute(
+            select(InboundMessage)
+            .options(
+                selectinload(InboundMessage.matched_company),
+                selectinload(InboundMessage.matched_contact),
+            )
+            .where(InboundMessage.inbound_id == inbound_id)
+        )
+        inbound = result.scalar_one_or_none()
+        if inbound:
+            company = inbound.matched_company
+            contact = inbound.matched_contact
+
+    if not company:
+        result = await db.execute(
+            select(Company).where(Company.is_deleted == False).order_by(Company.business_name)
+        )
+        companies = result.scalars().all()
+    else:
+        companies = []
+
+    return templates.TemplateResponse(
+        request,
+        "deals/create.html",
+        {
+            "request": request,
+            "user": get_user_context(current_user),
+            "inbound": inbound,
+            "company": company,
+            "contact": contact,
+            "companies": companies,
+            "stages": list(DealStage),
+            "services": list(DealService),
+        },
+    )
+
+
 @router.get("/{deal_id}", response_class=HTMLResponse)
 async def deal_detail(
     request: Request,
@@ -258,7 +348,7 @@ async def create_deal(
 
     # Add initial stage history to activity log
     activity = Activity(
-        activity_id=str(uuid.uuid4()),
+        id=str(uuid.uuid4()),
         related_type="deal",
         related_id=deal_id,
         event_type="stage_change",

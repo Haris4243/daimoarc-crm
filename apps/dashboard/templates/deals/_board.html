@@ -1,0 +1,21 @@
+{% for stage in stages %}
+<section class="kanban-column w-80 flex-shrink-0" data-stage="{{ stage }}">
+    <div class="bg-white rounded-t-lg border border-neutral-200 border-b-0 p-3 flex items-center justify-between">
+        <h2 class="font-semibold text-neutral-900 text-sm">{{ stage.replace('_', ' ').title() }}</h2>
+        <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 text-xs font-medium bg-neutral-100 text-neutral-600 rounded-full">{{ counts.get(stage, 0) }}</span>
+            <span class="px-2 py-0.5 text-xs font-medium bg-primary-100 text-primary-600 rounded-full">€{{ "{:,.0f}".format(pipeline_value.get(stage, 0)) }}</span>
+        </div>
+    </div>
+    <div class="kanban-cards bg-neutral-50 rounded-b-lg border border-neutral-200 border-t-0 p-3 min-h-[400px] space-y-3"
+         hx-on:drop="event.preventDefault(); const stage = event.currentTarget.closest('.kanban-column').dataset.stage; const dealId = event.dataTransfer.getData('text/plain'); htmx.ajax('POST', `/deals/${dealId}/update-stage`, {values: {stage: stage}, target: `#deal-${dealId}`, swap: 'outerHTML'})"
+         hx-on:dragover="event.preventDefault()">
+        {% for deal in deals_by_stage.get(stage, []) %}
+        {% include "deals/_card.html" %}
+        {% endfor %}
+        {% if not deals_by_stage.get(stage, []) %}
+        <div class="text-center py-8 text-neutral-400 text-sm">No deals</div>
+        {% endif %}
+    </div>
+</section>
+{% endfor %}

@@ -202,6 +202,13 @@ async def crm_page(
         "overdue": overdue_tasks or 0,
     }
 
+    retainer_summary = {
+        "total": total_retainers or 0,
+        "active": active_retainers or 0,
+        "paused": paused_retainers or 0,
+        "mrr": mrr or 0,
+    }
+
     return templates.TemplateResponse(request, "crm/index.html", {
         "request": request,
         "user": get_user_context(current_user),
@@ -211,5 +218,6 @@ async def crm_page(
         "email_metrics": email_metrics,
         "payment_summary": payment_summary,
         "task_summary": task_summary,
+        "retainer_summary": retainer_summary,
         "active_projects": active_projects or 0,
     })

@@ -132,7 +132,7 @@
                     <div id="notes-list" class="space-y-4">
                         {% if notes %}
                         {% for note in notes %}
-                        {% include "deals/_note.html" with context note=note %}
+                        {% include "deals/_note.html" %}
                         {% endfor %}
                         {% else %}
                         <p class="text-neutral-500 text-sm text-center py-8">No notes yet</p>
@@ -219,7 +219,7 @@
             </div>
 
             <div id="deal-tasks" class="p-6">
-                {% include "deals/_tasks.html" with context tasks=tasks %}
+                {% include "deals/_tasks.html" %}
             </div>
 
             <!-- Add Task Form (hidden by default) -->
