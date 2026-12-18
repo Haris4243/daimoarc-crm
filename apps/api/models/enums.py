@@ -144,6 +144,7 @@ class MessageStatus(str, Enum):
     FAILED = "failed"
     BOUNCED = "bounced"
     CANCELLED = "cancelled"
+    REJECTED = "rejected"
 
 
 class Classification(str, Enum):

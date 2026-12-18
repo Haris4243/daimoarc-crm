@@ -1,5 +1,5 @@
 from fastapi import APIRouter, Request, Depends, Query, Form, HTTPException
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, RedirectResponse, StreamingResponse
 from fastapi.templating import Jinja2Templates
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy import select, func, or_, and_
@@ -7,13 +7,17 @@ from sqlalchemy.orm import selectinload
 from typing import Optional
 import math
 from datetime import datetime
+from uuid import uuid4
+import csv
+import io
 
 from apps.api.database import get_db
 from apps.api.models import (
-    LeadTier, NicheCategory, City, WebsiteType,
+    LeadTier, NicheCategory, Niche, City, WebsiteType, Contact,
     Company, ScrapeJob, ScrapeJobStatus, CompanyStatus, User,
     Mockup, MockupVariant, MockupApproval
 )
+from apps.api.models.enums import EmailType, EmailSource, ContactRole
 from apps.dashboard.auth import get_current_user, require_auth, get_user_context
 from apps.enrichment import EnrichCompanyService, WebsiteAnalyzer
 from apps.mockups import MockupGenerator
@@ -138,7 +142,45 @@ async def leads_index(
         "niches": niches,
         "cities": cities,
         "statuses": statuses,
-        "total": 0})
+        "total": stats["total_leads"]})
+
+
+@router.get("/leads/export")
+async def leads_export(
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Export current leads as CSV."""
+    result = await db.execute(
+        select(Company)
+        .where(Company.is_deleted == False)
+        .order_by(Company.created_at.desc())
+    )
+    companies = result.scalars().all()
+    output = io.StringIO()
+    writer = csv.writer(output)
+    writer.writerow(["Company ID", "Business Name", "Niche", "Tier", "Status", "City", "Address", "Phone", "Website", "Source"])
+    for company in companies:
+        niche = company.niche.value if hasattr(company.niche, "value") else company.niche
+        status = company.status.value if hasattr(company.status, "value") else company.status
+        writer.writerow([
+            company.company_id,
+            company.business_name,
+            niche or "",
+            company.tier or "",
+            status or "",
+            company.city or "",
+            company.address or "",
+            company.phone_e164 or "",
+            company.website_url or "",
+            company.source or "",
+        ])
+    output.seek(0)
+    return StreamingResponse(
+        io.BytesIO(output.getvalue().encode("utf-8")),
+        media_type="text/csv",
+        headers={"Content-Disposition": "attachment; filename=leads_export.csv"},
+    )
 
 
 @router.get("/leads/table", response_class=HTMLResponse)
@@ -146,16 +188,27 @@ async def leads_table(
     request: Request,
     db: AsyncSession = Depends(get_db),
     current_user: User = Depends(require_auth),
-    page: int = Query(1, ge=1),
-    per_page: int = Query(50, ge=1, le=200),
+    page: Optional[str] = Query(None),
+    per_page: Optional[str] = Query(None),
     q: Optional[str] = Query(None),
     niche: Optional[str] = Query(None),
     tier: Optional[str] = Query(None),
     status: Optional[str] = Query(None),
     city: Optional[str] = Query(None),
 ):
+    try:
+        page_number = int(page) if page else 1
+        per_page_number = int(per_page) if per_page else 50
+    except (TypeError, ValueError):
+        raise HTTPException(status_code=400, detail="Page and per_page must be integers")
+    if page_number < 1 or per_page_number < 1 or per_page_number > 200:
+        raise HTTPException(status_code=400, detail="Invalid pagination values")
+
+    page = page_number
+    per_page = per_page_number
+
     # Build query - no selectinload for enum/string columns
-    query = select(Company).where(Company.is_deleted == False)
+    query = select(Company).options(selectinload(Company.contacts)).where(Company.is_deleted == False)
 
     # Apply filters
     if q:
@@ -207,6 +260,172 @@ async def leads_table(
         "next_page": next_page,
         "has_more": has_more,
         "per_page": per_page})
+
+
+@router.get("/leads/new", response_class=HTMLResponse)
+async def new_lead_form(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Render the add-lead form."""
+    return templates.TemplateResponse(
+        request,
+        "leads/_new_modal.html",
+        {"request": request, "niches": list(Niche), "statuses": list(CompanyStatus), "tiers": ["A", "B", "C"]},
+    )
+
+
+@router.get("/leads/{lead_id}", response_class=HTMLResponse)
+async def lead_detail(
+    lead_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Render lead details in the Leads modal."""
+    result = await db.execute(
+        select(Company)
+        .options(
+            selectinload(Company.contacts),
+            selectinload(Company.website_audits),
+            selectinload(Company.lead_scores),
+        )
+        .where(Company.company_id == lead_id, Company.is_deleted == False)
+    )
+    lead = result.scalars().unique().first()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+
+    return templates.TemplateResponse(
+        request,
+        "leads/_detail_modal.html",
+        {
+            "request": request,
+            "lead": lead,
+            "user": get_user_context(current_user),
+        },
+    )
+
+
+@router.post("/leads/new", response_class=HTMLResponse)
+async def create_lead(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+    business_name: str = Form(...),
+    niche: str = Form(...),
+    city: str = Form(...),
+    address: Optional[str] = Form(None),
+    phone_e164: Optional[str] = Form(None),
+    email: Optional[str] = Form(None),
+    contact_name: Optional[str] = Form(None),
+    website_url: Optional[str] = Form(None),
+    tier: Optional[str] = Form(None),
+    status: str = Form(CompanyStatus.NEW.value),
+    crm_notes: Optional[str] = Form(None),
+):
+    """Create a manually-added lead."""
+    try:
+        niche_enum = Niche(niche)
+        status_enum = CompanyStatus(status)
+    except ValueError as exc:
+        raise HTTPException(status_code=400, detail="Invalid niche or status") from exc
+
+    lead = Company(
+        company_id=str(uuid4()),
+        business_name=business_name.strip(),
+        niche=niche_enum,
+        city=city.strip(),
+        address=address or None,
+        phone_e164=phone_e164 or None,
+        website_url=website_url or None,
+        tier=tier or None,
+        status=status_enum,
+        crm_notes=crm_notes or None,
+        source="manual",
+        is_deleted=False,
+    )
+    db.add(lead)
+    await db.flush()
+
+    if email and email.strip():
+        name_parts = (contact_name or "").strip().split(maxsplit=1)
+        contact = Contact(
+            contact_id=str(uuid4()),
+            company_id=lead.company_id,
+            first_name=name_parts[0] if name_parts else None,
+            last_name=name_parts[1] if len(name_parts) > 1 else None,
+            role=ContactRole.GENERIC,
+            is_primary=True,
+            email=email.strip().lower(),
+            email_type=EmailType.GENERIC,
+            email_source=EmailSource.OTHER,
+            email_source_url=website_url or None,
+            email_confidence=60,
+            phone_e164=phone_e164 or None,
+        )
+        db.add(contact)
+        await db.flush()
+        if not contact.contact_id:
+            raise RuntimeError("Failed to create lead contact")
+    await db.commit()
+    return HTMLResponse(
+        '<div class="p-4 text-green-700">Lead created successfully.</div>'
+    )
+
+
+@router.get("/leads/{lead_id}/edit", response_class=HTMLResponse)
+async def lead_edit_form(
+    lead_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    result = await db.execute(
+        select(Company).where(Company.company_id == lead_id, Company.is_deleted == False)
+    )
+    lead = result.scalar_one_or_none()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+
+    return templates.TemplateResponse(
+        request,
+        "leads/_edit_modal.html",
+        {
+            "request": request,
+            "lead": lead,
+            "statuses": list(CompanyStatus),
+            "tiers": ["A", "B", "C"],
+        },
+    )
+
+
+@router.post("/leads/{lead_id}/edit", response_class=HTMLResponse)
+async def update_lead(
+    lead_id: str,
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+    tier: Optional[str] = Form(None),
+    status: str = Form(...),
+    crm_notes: Optional[str] = Form(None),
+):
+    result = await db.execute(
+        select(Company).where(Company.company_id == lead_id, Company.is_deleted == False)
+    )
+    lead = result.scalar_one_or_none()
+    if not lead:
+        raise HTTPException(status_code=404, detail="Lead not found")
+
+    try:
+        lead.status = CompanyStatus(status)
+    except ValueError:
+        raise HTTPException(status_code=400, detail="Invalid status")
+    lead.tier = tier or None
+    lead.crm_notes = crm_notes
+    await db.commit()
+    return HTMLResponse('<div class="p-4 text-green-700">Lead updated.</div>')
 
 
 @router.get("/scraping", response_class=HTMLResponse)
@@ -307,6 +526,71 @@ async def scraping_matrix(
 # Lead Action Endpoints
 # ============================================================
 
+@router.post("/leads/bulk/approve-mockup", response_class=HTMLResponse)
+async def bulk_approve_mockup_static(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+    lead_ids: str = Form(""),
+):
+    ids = [lid.strip() for lid in lead_ids.split(",") if lid.strip()]
+    if ids:
+        result = await db.execute(select(Company).where(Company.company_id.in_(ids), Company.is_deleted == False))
+        for lead in result.scalars().all():
+            lead.status = CompanyStatus.MOCKUP_APPROVED
+        await db.commit()
+    return await leads_table(request, db, current_user, page=1, per_page=50, q=None, niche=None, tier=None, status=None, city=None)
+
+
+@router.post("/leads/bulk/queue-email", response_class=HTMLResponse)
+async def bulk_queue_email_static(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+    lead_ids: str = Form(""),
+):
+    ids = [lid.strip() for lid in lead_ids.split(",") if lid.strip()]
+    if ids:
+        result = await db.execute(select(Company).where(Company.company_id.in_(ids), Company.is_deleted == False))
+        for lead in result.scalars().all():
+            lead.status = CompanyStatus.QUEUED
+        await db.commit()
+    return await leads_table(request, db, current_user, page=1, per_page=50, q=None, niche=None, tier=None, status=None, city=None)
+
+
+@router.post("/leads/bulk/park", response_class=HTMLResponse)
+async def bulk_park_static(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+    lead_ids: str = Form(""),
+):
+    ids = [lid.strip() for lid in lead_ids.split(",") if lid.strip()]
+    if ids:
+        result = await db.execute(select(Company).where(Company.company_id.in_(ids), Company.is_deleted == False))
+        for lead in result.scalars().all():
+            lead.status = CompanyStatus.PARKED
+        await db.commit()
+    return await leads_table(request, db, current_user, page=1, per_page=50, q=None, niche=None, tier=None, status=None, city=None)
+
+
+@router.post("/leads/bulk/reject", response_class=HTMLResponse)
+async def bulk_reject_static(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+    lead_ids: str = Form(""),
+):
+    ids = [lid.strip() for lid in lead_ids.split(",") if lid.strip()]
+    if ids:
+        result = await db.execute(select(Company).where(Company.company_id.in_(ids), Company.is_deleted == False))
+        for lead in result.scalars().all():
+            lead.is_deleted = True
+            lead.status = CompanyStatus.REJECTED
+        await db.commit()
+    return await leads_table(request, db, current_user, page=1, per_page=50, q=None, niche=None, tier=None, status=None, city=None)
+
+
 @router.post("/leads/{lead_id}/approve-mockup", response_class=HTMLResponse)
 async def approve_mockup(
     lead_id: str,
@@ -323,9 +607,9 @@ async def approve_mockup(
 
     # Update status to mockup_approved
     lead.status = CompanyStatus.MOCKUP_APPROVED
+    await db.commit()
 
-    # Return updated row
-    return templates.TemplateResponse(request, "leads/_row.html", {"lead": lead})
+    return await leads_table(request, db, current_user, page=1, per_page=50, q=None, niche=None, tier=None, status=None, city=None)
 
 
 @router.post("/leads/{lead_id}/queue-email", response_class=HTMLResponse)
@@ -344,9 +628,9 @@ async def queue_email(
 
     # Update status to queued
     lead.status = CompanyStatus.QUEUED
+    await db.commit()
 
-    # Return updated row
-    return templates.TemplateResponse(request, "leads/_row.html", {"lead": lead})
+    return await leads_table(request, db, current_user, page=1, per_page=50, q=None, niche=None, tier=None, status=None, city=None)
 
 
 @router.post("/leads/{lead_id}/reject", response_class=HTMLResponse)
@@ -366,9 +650,8 @@ async def reject_lead(
     # Soft delete
     lead.is_deleted = True
     lead.status = CompanyStatus.REJECTED
-
-    # Return empty row (will be removed from table)
-    return HTMLResponse("")
+    await db.commit()
+    return await leads_table(request, db, current_user, page=1, per_page=50, q=None, niche=None, tier=None, status=None, city=None)
 
 
 @router.post("/leads/{lead_id}/park", response_class=HTMLResponse)
@@ -386,8 +669,9 @@ async def park_lead(
         return HTMLResponse("Lead not found", status_code=404)
 
     lead.status = CompanyStatus.PARKED
+    await db.commit()
 
-    return templates.TemplateResponse(request, "leads/_row.html", {"lead": lead})
+    return await leads_table(request, db, current_user, page=1, per_page=50, q=None, niche=None, tier=None, status=None, city=None)
 
 
 @router.post("/leads/{lead_id}/unpark", response_class=HTMLResponse)
@@ -406,8 +690,9 @@ async def unpark_lead(
 
     # Restore to enriched status
     lead.status = CompanyStatus.ENRICHED
+    await db.commit()
 
-    return templates.TemplateResponse(request, "leads/_row.html", {"lead": lead})
+    return await leads_table(request, db, current_user, page=1, per_page=50, q=None, niche=None, tier=None, status=None, city=None)
 
 
 @router.post("/leads/{lead_id}/delete", response_class=HTMLResponse)
@@ -426,88 +711,8 @@ async def delete_lead(
 
     # Hard delete
     await db.delete(lead)
-
-    return HTMLResponse("")
-
-
-# Bulk actions
-@router.post("/leads/bulk/approve-mockup", response_class=HTMLResponse)
-async def bulk_approve_mockup(
-    request: Request,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_auth),
-    lead_ids: str = Form(...),
-):
-    """Bulk approve mockups."""
-    ids = [lid.strip() for lid in lead_ids.split(",") if lid.strip()]
-
-    result = await db.execute(select(Company).where(Company.company_id.in_(ids), Company.is_deleted == False))
-    leads = result.scalars().all()
-
-    for lead in leads:
-        lead.status = CompanyStatus.MOCKUP_APPROVED
-
-    # Return updated table
-    return await leads_table(request, db, current_user=current_user)
-
-
-@router.post("/leads/bulk/queue-email", response_class=HTMLResponse)
-async def bulk_queue_email(
-    request: Request,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_auth),
-    lead_ids: str = Form(...),
-):
-    """Bulk queue emails."""
-    ids = [lid.strip() for lid in lead_ids.split(",") if lid.strip()]
-
-    result = await db.execute(select(Company).where(Company.company_id.in_(ids), Company.is_deleted == False))
-    leads = result.scalars().all()
-
-    for lead in leads:
-        lead.status = CompanyStatus.QUEUED
-
-    return await leads_table(request, db, current_user=current_user)
-
-
-@router.post("/leads/bulk/park", response_class=HTMLResponse)
-async def bulk_park(
-    request: Request,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_auth),
-    lead_ids: str = Form(...),
-):
-    """Bulk park leads."""
-    ids = [lid.strip() for lid in lead_ids.split(",") if lid.strip()]
-
-    result = await db.execute(select(Company).where(Company.company_id.in_(ids), Company.is_deleted == False))
-    leads = result.scalars().all()
-
-    for lead in leads:
-        lead.status = CompanyStatus.PARKED
-
-    return await leads_table(request, db, current_user=current_user)
-
-
-@router.post("/leads/bulk/reject", response_class=HTMLResponse)
-async def bulk_reject(
-    request: Request,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_auth),
-    lead_ids: str = Form(...),
-):
-    """Bulk reject leads."""
-    ids = [lid.strip() for lid in lead_ids.split(",") if lid.strip()]
-
-    result = await db.execute(select(Company).where(Company.company_id.in_(ids), Company.is_deleted == False))
-    leads = result.scalars().all()
-
-    for lead in leads:
-        lead.is_deleted = True
-        lead.status = CompanyStatus.REJECTED
-
-    return await leads_table(request, db)
-
+    await db.commit()
+    return await leads_table(request, db, current_user, page=1, per_page=50, q=None, niche=None, tier=None, status=None, city=None)
 
 # ============================================================
 # Scraping Job Action Endpoints

@@ -1,0 +1,32 @@
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/50 p-4" role="dialog" aria-modal="true">
+    <div class="w-full max-w-lg rounded-xl bg-white shadow-xl">
+        <div class="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
+            <h2 class="text-lg font-semibold">Edit {{ lead.business_name }}</h2>
+            <button type="button" onclick="this.closest('[role=dialog]').remove()" class="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100" aria-label="Close">×</button>
+        </div>
+        <form hx-post="/leads/{{ lead.company_id }}/edit"
+              hx-target="#leads-table-container"
+              hx-swap="innerHTML"
+              hx-on::after-request="if(event.detail.successful) this.closest('[role=dialog]').remove()"
+              class="space-y-4 p-6">
+            <div>
+                <label class="block text-sm font-medium text-neutral-700">Tier</label>
+                <select name="tier" class="mt-1 w-full rounded-lg border-neutral-300">
+                    <option value="">Unassigned</option>
+                    {% for tier in tiers %}<option value="{{ tier }}" {% if lead.tier == tier %}selected{% endif %}>Tier {{ tier }}</option>{% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-neutral-700">Status</label>
+                <select name="status" class="mt-1 w-full rounded-lg border-neutral-300">
+                    {% for item in statuses %}<option value="{{ item.value }}" {% if lead.status == item %}selected{% endif %}>{{ item.value.replace('_', ' ').title() }}</option>{% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-neutral-700">Notes</label>
+                <textarea name="crm_notes" rows="4" class="mt-1 w-full rounded-lg border-neutral-300">{{ lead.crm_notes or '' }}</textarea>
+            </div>
+            <div class="flex justify-end"><button type="submit" class="rounded-lg bg-primary-600 px-4 py-2 text-white">Save</button></div>
+        </form>
+    </div>
+</div>

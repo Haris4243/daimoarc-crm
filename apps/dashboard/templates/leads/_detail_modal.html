@@ -1,0 +1,42 @@
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/50 p-4" role="dialog" aria-modal="true">
+    <div class="w-full max-w-3xl max-h-[90vh] overflow-y-auto rounded-xl bg-white shadow-xl">
+        <div class="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
+            <div>
+                <h2 class="text-xl font-semibold text-neutral-900">{{ lead.business_name }}</h2>
+                <p class="text-sm text-neutral-500">{{ lead.city or '' }}{% if lead.address %} · {{ lead.address }}{% endif %}</p>
+            </div>
+            <button type="button" onclick="this.closest('[role=dialog]').remove()" class="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100" aria-label="Close">×</button>
+        </div>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 p-6">
+            <section class="space-y-3">
+                <h3 class="font-semibold text-neutral-900">Lead information</h3>
+                <dl class="space-y-2 text-sm">
+                    <div class="flex justify-between gap-4"><dt class="text-neutral-500">Tier</dt><dd>{{ lead.tier or '—' }}</dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-neutral-500">Status</dt><dd>{{ lead.status.value if lead.status.value is defined else lead.status }}</dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-neutral-500">Fit score</dt><dd>{{ lead.fit_score or '—' }}</dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-neutral-500">Phone</dt><dd>{{ lead.phone_e164 or '—' }}</dd></div>
+                </dl>
+                {% if lead.website_url %}<a href="{{ lead.website_url }}" target="_blank" rel="noopener" class="block break-all text-sm text-primary-600 hover:underline">{{ lead.website_url }}</a>{% endif %}
+            </section>
+            <section>
+                <h3 class="font-semibold text-neutral-900">Contacts</h3>
+                {% if lead.contacts %}
+                <ul class="mt-2 space-y-2 text-sm">
+                    {% for contact in lead.contacts %}
+                    <li class="rounded-lg border border-neutral-200 p-3">{{ contact.email or 'No email' }}{% if contact.phone_e164 %}<div class="text-neutral-500">{{ contact.phone_e164 }}</div>{% endif %}</li>
+                    {% endfor %}
+                </ul>
+                {% else %}<p class="mt-2 text-sm text-neutral-500">No contacts found.</p>{% endif %}
+            </section>
+        </div>
+        {% if lead.website_audits or lead.lead_scores %}
+        <div class="border-t border-neutral-200 p-6">
+            <h3 class="font-semibold text-neutral-900">Audit / score history</h3>
+            <p class="mt-2 text-sm text-neutral-500">{{ lead.website_audits|length }} audits · {{ lead.lead_scores|length }} score records</p>
+        </div>
+        {% endif %}
+        {% if lead.crm_notes %}
+        <div class="border-t border-neutral-200 p-6"><h3 class="font-semibold text-neutral-900">Notes</h3><p class="mt-2 whitespace-pre-wrap text-sm text-neutral-700">{{ lead.crm_notes }}</p></div>
+        {% endif %}
+    </div>
+</div>

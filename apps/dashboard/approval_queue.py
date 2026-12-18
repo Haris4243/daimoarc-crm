@@ -195,6 +195,47 @@ async def approval_queue(
     })
 
 
+@router.get("/queue/stats", response_class=HTMLResponse)
+async def approval_queue_stats_static(
+    request: Request,
+    db: AsyncSession = Depends(get_db),
+    current_user: User = Depends(require_auth),
+):
+    """Serve queue stats before the dynamic /queue/{message_id} route."""
+    settings = get_shadow_mode_settings()
+    pending_count = await db.scalar(
+        select(func.count(OutboundMessage.message_id)).where(
+            OutboundMessage.status == MessageStatus.AWAITING_APPROVAL
+        )
+    ) or 0
+    today = datetime.utcnow().date()
+    approved_today = await db.scalar(
+        select(func.count(OutboundMessage.message_id)).where(
+            and_(OutboundMessage.status == MessageStatus.APPROVED, func.date(OutboundMessage.updated_at) == today)
+        )
+    ) or 0
+    rejected_today = await db.scalar(
+        select(func.count(OutboundMessage.message_id)).where(
+            and_(OutboundMessage.status == MessageStatus.REJECTED, func.date(OutboundMessage.updated_at) == today)
+        )
+    ) or 0
+    approved_count = await get_approved_count(db)
+    remaining = max(0, settings["emails_before_auto"] - approved_count)
+    context = {
+        "request": request,
+        "shadow_mode": settings["enabled"],
+        "pending_count": pending_count,
+        "approved_today": approved_today,
+        "rejected_today": rejected_today,
+        "total_approved": approved_count,
+        "emails_before_auto": settings["emails_before_auto"],
+        "remaining_before_auto": remaining,
+    }
+    if request.headers.get("HX-Request"):
+        return templates.TemplateResponse(request, "approval/_stats_card.html", context)
+    return templates.TemplateResponse(request, "approval/stats.html", context)
+
+
 @router.get("/queue/{message_id}", response_class=HTMLResponse)
 async def approval_queue_detail(
     message_id: str,
@@ -423,59 +464,6 @@ async def edit_message(
         """,
         status_code=200,
     )
-
-
-@router.get("/queue/stats", response_class=HTMLResponse)
-async def approval_queue_stats(
-    request: Request,
-    db: AsyncSession = Depends(get_db),
-    current_user: User = Depends(require_auth),
-):
-    """Get approval queue statistics for dashboard card."""
-    settings = get_shadow_mode_settings()
-
-    # Count pending
-    pending_count = await db.scalar(
-        select(func.count(OutboundMessage.message_id)).where(
-            OutboundMessage.status == MessageStatus.AWAITING_APPROVAL
-        )
-    ) or 0
-
-    # Count approved today
-    today = datetime.utcnow().date()
-    approved_today = await db.scalar(
-        select(func.count(OutboundMessage.message_id)).where(
-            and_(
-                OutboundMessage.status == MessageStatus.APPROVED,
-                func.date(OutboundMessage.updated_at) == today,
-            )
-        )
-    ) or 0
-
-    # Count rejected today
-    rejected_today = await db.scalar(
-        select(func.count(OutboundMessage.message_id)).where(
-            and_(
-                OutboundMessage.status == MessageStatus.REJECTED,
-                func.date(OutboundMessage.updated_at) == today,
-            )
-        )
-    ) or 0
-
-    # Total approved
-    approved_count = await get_approved_count(db)
-    remaining = max(0, settings["emails_before_auto"] - approved_count)
-
-    return templates.TemplateResponse(request, "approval/_stats_card.html", {
-        "request": request,
-        "shadow_mode": settings["enabled"],
-        "pending_count": pending_count,
-        "approved_today": approved_today,
-        "rejected_today": rejected_today,
-        "total_approved": approved_count,
-        "emails_before_auto": settings["emails_before_auto"],
-        "remaining_before_auto": remaining,
-    })
 
 
 @router.post("/shadow-mode/toggle", response_class=HTMLResponse)

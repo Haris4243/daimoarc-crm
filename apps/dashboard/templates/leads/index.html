@@ -11,17 +11,13 @@
             <p class="text-neutral-600 mt-1">Manage and qualify scraped leads</p>
         </div>
         <div class="flex items-center gap-3">
-            <button
-                hx-get="/leads/export"
-                hx-target="#export-modal"
-                hx-swap="innerHTML"
-                class="px-4 py-2 text-sm font-medium text-neutral-700 bg-white border border-neutral-300 rounded-lg hover:bg-neutral-50"
-            >
+            <a href="/leads/export"
+               class="px-4 py-2 text-sm font-medium text-neutral-700 bg-white border border-neutral-300 rounded-lg hover:bg-neutral-50">
                 <svg class="w-4 h-4 inline mr-2" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4" />
                 </svg>
                 Export
-            </button>
+            </a>
             <button
                 hx-get="/leads/new"
                 hx-target="#lead-modal"
@@ -38,7 +34,7 @@
 
     <!-- Filter Bar -->
     <div class="bg-white rounded-xl border border-neutral-200 p-4">
-        <form hx-get="/leads/table" hx-target="#leads-table-container" hx-trigger="change delay:300ms, search" hx-swap="innerHTML" class="space-y-4" id="filter-form">
+        <form hx-get="/leads/table" hx-target="#leads-table-container" hx-trigger="change delay:300ms, search" hx-swap="innerHTML" hx-on:keydown="if(event.key === 'Enter'){event.preventDefault(); htmx.trigger(this, 'search')}" class="space-y-4" id="filter-form">
             <input type="hidden" name="page" value="1">
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
@@ -99,14 +95,17 @@
 
             <div class="flex items-center gap-4 pt-2 border-t border-neutral-100">
                 <button type="submit" class="px-4 py-2 text-sm font-medium text-primary-600 hover:text-primary-700">Apply</button>
-                <a href="/leads" class="px-4 py-2 text-sm font-medium text-neutral-600 hover:text-neutral-900">Clear</a>
+                <a href="/leads" hx-boost="false" target="_self" class="px-4 py-2 text-sm font-medium text-neutral-600 hover:text-neutral-900">Clear</a>
                 <span class="text-sm text-neutral-500 ml-auto">{{ total }} leads</span>
             </div>
         </form>
     </div>
 
     <!-- Leads Table Container -->
-    <div id="leads-table-container">
+    <div id="leads-table-container"
+         hx-get="/leads/table?page=1&amp;q={{ request.query_params.get('q','')|urlencode }}&amp;niche={{ request.query_params.get('niche','')|urlencode }}&amp;tier={{ request.query_params.get('tier','')|urlencode }}&amp;status={{ request.query_params.get('status','')|urlencode }}&amp;city={{ request.query_params.get('city','')|urlencode }}"
+         hx-trigger="load"
+         hx-swap="innerHTML">
         {% include "leads/_table.html" %}
     </div>
 
@@ -119,6 +118,26 @@
 
 {% block scripts %}
 <script>
+    function openLeadActions(event) {
+        const summary = event.currentTarget;
+        requestAnimationFrame(() => {
+            const details = summary.closest('details');
+            const menu = details.querySelector('.lead-action-menu');
+            if (!menu) return;
+            const rect = summary.getBoundingClientRect();
+            const menuWidth = 160;
+            const left = Math.max(8, Math.min(window.innerWidth - menuWidth - 8, rect.right - menuWidth));
+            menu.style.left = `${left}px`;
+            menu.style.top = `${rect.bottom + 4}px`;
+        });
+    }
+
+    document.addEventListener('click', (event) => {
+        document.querySelectorAll('details:has(.lead-action-menu)').forEach((details) => {
+            if (!details.contains(event.target)) details.open = false;
+        });
+    });
+
     // Keyboard shortcuts
     document.addEventListener('keydown', (e) => {
         if ((e.metaKey || e.ctrlKey) && e.key === 'k') {

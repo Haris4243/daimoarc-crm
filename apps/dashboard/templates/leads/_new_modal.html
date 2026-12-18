@@ -1,0 +1,65 @@
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-neutral-900/50 p-4" role="dialog" aria-modal="true">
+    <div class="w-full max-w-2xl max-h-[90vh] overflow-y-auto rounded-xl bg-white shadow-xl">
+        <div class="flex items-center justify-between border-b border-neutral-200 px-6 py-4">
+            <h2 class="text-lg font-semibold text-neutral-900">Add Lead</h2>
+            <button type="button" onclick="this.closest('[role=dialog]').remove()" class="rounded-lg p-2 text-neutral-500 hover:bg-neutral-100" aria-label="Close">×</button>
+        </div>
+        <form hx-post="/leads/new" hx-target="#lead-modal" hx-swap="innerHTML" class="grid grid-cols-1 md:grid-cols-2 gap-4 p-6">
+            <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-neutral-700">Business name *</label>
+                <input name="business_name" required class="mt-1 w-full rounded-lg border-neutral-300">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-neutral-700">Niche *</label>
+                <select name="niche" required class="mt-1 w-full rounded-lg border-neutral-300">
+                    {% for niche in niches %}<option value="{{ niche.value }}">{{ niche.value.replace('_', ' ').title() }}</option>{% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-neutral-700">City *</label>
+                <input name="city" required class="mt-1 w-full rounded-lg border-neutral-300">
+            </div>
+            <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-neutral-700">Address</label>
+                <input name="address" class="mt-1 w-full rounded-lg border-neutral-300">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-neutral-700">Phone</label>
+                <input name="phone_e164" class="mt-1 w-full rounded-lg border-neutral-300">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-neutral-700">Contact name</label>
+                <input name="contact_name" class="mt-1 w-full rounded-lg border-neutral-300">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-neutral-700">Email</label>
+                <input name="email" type="email" class="mt-1 w-full rounded-lg border-neutral-300" placeholder="contact@example.com">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-neutral-700">Website</label>
+                <input name="website_url" type="url" class="mt-1 w-full rounded-lg border-neutral-300">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-neutral-700">Tier</label>
+                <select name="tier" class="mt-1 w-full rounded-lg border-neutral-300">
+                    <option value="">Unassigned</option>
+                    {% for tier in tiers %}<option value="{{ tier }}">Tier {{ tier }}</option>{% endfor %}
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-neutral-700">Status</label>
+                <select name="status" class="mt-1 w-full rounded-lg border-neutral-300">
+                    {% for item in statuses %}<option value="{{ item.value }}" {% if item.value == 'new' %}selected{% endif %}>{{ item.value.replace('_', ' ').title() }}</option>{% endfor %}
+                </select>
+            </div>
+            <div class="md:col-span-2">
+                <label class="block text-sm font-medium text-neutral-700">Notes</label>
+                <textarea name="crm_notes" rows="3" class="mt-1 w-full rounded-lg border-neutral-300"></textarea>
+            </div>
+            <div class="md:col-span-2 flex justify-end gap-2">
+                <button type="button" onclick="this.closest('[role=dialog]').remove()" class="rounded-lg border border-neutral-300 px-4 py-2">Cancel</button>
+                <button type="submit" class="rounded-lg bg-primary-600 px-4 py-2 text-white">Create Lead</button>
+            </div>
+        </form>
+    </div>
+</div>

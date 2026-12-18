@@ -73,7 +73,7 @@
                 </thead>
                 <tbody class="divide-y divide-neutral-100">
                     {% for retainer in retainers %}
-                    <tr class="hover:bg-neutral-50 {% if retainer.next_charge_date and retainer.next_charge_date < now + timedelta(days=14) and retainer.status == RetainerStatus.ACTIVE %}bg-amber-50{% endif %}">
+                    <tr class="hover:bg-neutral-50 {% if retainer.next_charge_date and retainer.next_charge_date < renewal_due_cutoff and retainer.status == RetainerStatus.ACTIVE %}bg-amber-50{% endif %}">
                         <td class="px-4 py-3">
                             <div class="text-sm font-medium text-neutral-900">{{ retainer.retainer_id[:8] }}</div>
                         </td>
@@ -91,9 +91,9 @@
                         <td class="px-4 py-3 text-right text-sm font-medium text-neutral-900">€{{ "{:,.2f}".format(retainer.monthly_amount_eur) }}</td>
                         <td class="px-4 py-3">
                             {% if retainer.next_charge_date %}
-                            <span class="{% if retainer.next_charge_date < now + timedelta(days=14) and retainer.status == RetainerStatus.ACTIVE %}text-amber-600 font-medium{% else %}text-neutral-600{% endif %}">
+                            <span class="{% if retainer.next_charge_date < renewal_due_cutoff and retainer.status == RetainerStatus.ACTIVE %}text-amber-600 font-medium{% else %}text-neutral-600{% endif %}">
                                 {{ retainer.next_charge_date.strftime('%d/%m/%Y') }}
-                                {% if retainer.next_charge_date < now + timedelta(days=14) and retainer.status == RetainerStatus.ACTIVE %}
+                                {% if retainer.next_charge_date < renewal_due_cutoff and retainer.status == RetainerStatus.ACTIVE %}
                                 <span class="ml-1 inline-flex px-1.5 py-0.5 text-xs font-medium rounded bg-amber-100 text-amber-800">Due Soon</span>
                                 {% endif %}
                             </span>

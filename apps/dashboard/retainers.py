@@ -142,6 +142,9 @@ async def retainers_list(
             "per_page": per_page,
             "mrr": mrr,
             "arr": arr,
+            "RetainerStatus": RetainerStatus,
+            "now": datetime.utcnow(),
+            "renewal_due_cutoff": datetime.utcnow() + timedelta(days=14),
         },
     )
 

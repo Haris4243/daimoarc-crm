@@ -1,0 +1,18 @@
+{% extends "base.html" %}
+
+{% block title %}Approval Statistics - DaimoArc CRM{% endblock %}
+
+{% block content %}
+<main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+    <div class="mb-6">
+        <div class="flex items-center justify-between gap-4">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900">Approval Statistics</h1>
+                <p class="mt-1 text-gray-600">Current approval queue and shadow-mode progress</p>
+            </div>
+            <a href="/approval/queue" class="px-4 py-2 rounded-lg border border-gray-300 text-sm font-medium text-gray-700 hover:bg-gray-50">Back to Queue</a>
+        </div>
+    </div>
+    {% include "approval/_stats_card.html" %}
+</main>
+{% endblock %}

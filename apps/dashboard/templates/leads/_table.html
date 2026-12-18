@@ -1,5 +1,5 @@
 {# Lead table partial for HTMX streaming #}
-<div class="bg-white rounded-xl border border-neutral-200 overflow-hidden">
+<div class="bg-white rounded-xl border border-neutral-200">
     <!-- Table Header (sticky) -->
     <div class="overflow-x-auto">
         <table class="w-full data-table" id="leads-table">
@@ -17,47 +17,64 @@
                     <th class="w-48">Actions</th>
                 </tr>
             </thead>
-            <tbody id="leads-tbody" hx-trigger="revealed" hx-get="/leads/table?page={{ next_page }}" hx-target="#leads-tbody" hx-swap="beforeend" hx-indicator="#load-more-indicator">
+            <tbody id="leads-tbody"{% if next_page %} hx-trigger="revealed" hx-get="/leads/table?page={{ next_page }}" hx-target="#leads-tbody" hx-swap="beforeend" hx-indicator="#load-more-indicator"{% endif %}>
                 {% for lead in leads %}
+                {% set niche_value = lead.niche.value if lead.niche.value is defined else lead.niche %}
+                {% set tier_value = lead.tier.value if lead.tier and lead.tier.value is defined else lead.tier %}
+                {% set status_value = lead.status.value if lead.status.value is defined else lead.status %}
+                {% set website_type_value = lead.website_type.value if lead.website_type and lead.website_type.value is defined else lead.website_type %}
                 <tr data-lead-id="{{ lead.id }}" class="hover:bg-neutral-50 transition-colors">
                     <td><input type="checkbox" class="lead-checkbox h-4 w-4 text-primary-600 border-neutral-300 rounded" value="{{ lead.id }}"></td>
                     <td>
-                        <div class="font-medium text-neutral-900">{{ lead.business_name }}</div>
+                        <button type="button"
+                                hx-get="/leads/{{ lead.id }}"
+                                hx-target="#lead-detail-modal"
+                                hx-swap="innerHTML"
+                                class="font-medium text-neutral-900 text-left hover:text-primary-600 hover:underline">
+                            {{ lead.business_name }}
+                        </button>
                         {% if lead.address %}
                         <div class="text-xs text-neutral-500 truncate max-w-xs">{{ lead.address }}</div>
                         {% endif %}
                     </td>
                     <td>
-                        <span class="badge badge-{{ lead.niche.value.replace('_', '-') }}">
-                            {{ lead.niche.label }}
+                        <span class="badge badge-{{ niche_value.replace('_', '-') }}">
+                            {{ niche_value.replace('_', ' ').title() }}
                         </span>
                     </td>
-                    <td class="text-sm text-neutral-700">{{ lead.city.name if lead.city else '—' }}</td>
+                    <td class="text-sm text-neutral-700">{{ lead.city.name if lead.city is mapping and lead.city.name else (lead.city if lead.city else '—') }}</td>
                     <td>
-                        <span class="badge badge-tier-{{ lead.tier.value.lower() if lead.tier else 'c' }}">
-                            {% if lead.tier %}Tier {{ lead.tier.value }}{% else %}—{% endif %}
+                        <span class="badge badge-tier-{{ tier_value.lower() if tier_value else 'c' }}">
+                            {% if tier_value %}Tier {{ tier_value }}{% else %}—{% endif %}
                         </span>
                     </td>
                     <td>
-                        <span class="badge badge-{{ lead.status.value.replace('_', '-') }}">
-                            {{ lead.status.label }}
+                        <span class="badge badge-{{ status_value.replace('_', '-') }}">
+                            {{ status_value.replace('_', ' ').title() }}
                         </span>
                     </td>
                     <td>
                         <div class="space-y-1">
-                            {% if lead.email %}
-                            <a href="mailto:{{ lead.email }}" class="text-sm text-primary-600 hover:underline flex items-center gap-1">
+                            {% set primary_contact = lead.contacts|selectattr('is_primary')|list|first if lead.contacts else none %}
+                            {% if not primary_contact and lead.contacts %}{% set primary_contact = lead.contacts|first %}{% endif %}
+                            {% if primary_contact and primary_contact.email %}
+                            <a href="mailto:{{ primary_contact.email }}" class="text-sm text-primary-600 hover:underline flex items-center gap-1">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" /></svg>
-                                {{ lead.email }}
+                                {{ primary_contact.email }}
                             </a>
                             {% endif %}
-                            {% if lead.phone_e164 %}
+                            {% if primary_contact and primary_contact.phone_e164 %}
+                            <a href="tel:{{ primary_contact.phone_e164 }}" class="text-sm text-neutral-600 flex items-center gap-1">
+                                <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
+                                {{ primary_contact.phone_e164 }}
+                            </a>
+                            {% elif lead.phone_e164 %}
                             <a href="tel:{{ lead.phone_e164 }}" class="text-sm text-neutral-600 flex items-center gap-1">
                                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 5a2 2 0 012-2h3.28a1 1 0 01.948.684l1.498 4.493a1 1 0 01-.502 1.21l-2.257 1.13a11.042 11.042 0 005.516 5.516l1.13-2.257a1 1 0 011.21-.502l4.493 1.498a1 1 0 01.684.949V19a2 2 0 01-2 2h-1C9.716 21 3 14.284 3 6V5z" /></svg>
                                 {{ lead.phone_e164 }}
                             </a>
                             {% endif %}
-                            {% if not lead.email and not lead.phone_e164 %}
+                            {% if not primary_contact and not lead.phone_e164 %}
                             <span class="text-sm text-neutral-400">No contact info</span>
                             {% endif %}
                         </div>
@@ -65,8 +82,8 @@
                     <td>
                         {% if lead.website_url %}
                         <div class="flex items-center gap-2">
-                            <span class="badge badge-{{ lead.website_type.value if lead.website_type else 'unknown' }}">
-                                {{ lead.website_type.label if lead.website_type else 'Unknown' }}
+                            <span class="badge badge-{{ website_type_value or 'unknown' }}">
+                                {{ website_type_value.replace('_', ' ').title() if website_type_value else 'Unknown' }}
                             </span>
                             <a href="{{ lead.website_url }}" target="_blank" rel="noopener" class="text-sm text-primary-600 hover:underline truncate max-w-[150px] block">
                                 {{ lead.website_url }}
@@ -98,11 +115,11 @@
                             </button>
 
                             <!-- Approve Mockup (if applicable) -->
-                            {% if lead.status.value in ['enriched', 'audited'] and lead.tier and lead.tier.value in ['A', 'B'] %}
+                            {% if status_value in ['enriched', 'audited'] and tier_value in ['A', 'B'] %}
                             <button
                                 hx-post="/leads/{{ lead.id }}/approve-mockup"
-                                hx-target="closest tr"
-                                hx-swap="outerHTML"
+                                hx-target="#leads-table-container"
+                                hx-swap="innerHTML"
                                 class="p-2 text-teal-600 hover:text-teal-900 hover:bg-teal-50 rounded-lg transition-colors"
                                 title="Approve mockup & queue email"
                             >
@@ -111,11 +128,11 @@
                             {% endif %}
 
                             <!-- Queue Email (if approved) -->
-                            {% if lead.status.value == 'mockup_approved' %}
+                            {% if status_value == 'mockup_approved' %}
                             <button
                                 hx-post="/leads/{{ lead.id }}/queue-email"
-                                hx-target="closest tr"
-                                hx-swap="outerHTML"
+                                hx-target="#leads-table-container"
+                                hx-swap="innerHTML"
                                 class="p-2 text-amber-600 hover:text-amber-900 hover:bg-amber-50 rounded-lg transition-colors"
                                 title="Queue for sending"
                             >
@@ -126,8 +143,8 @@
                             <!-- Reject -->
                             <button
                                 hx-post="/leads/{{ lead.id }}/reject"
-                                hx-target="closest tr"
-                                hx-swap="outerHTML"
+                                hx-target="#leads-table-container"
+                                hx-swap="innerHTML"
                                 hx-confirm="Reject this lead?"
                                 class="p-2 text-neutral-500 hover:text-red-600 hover:bg-red-50 rounded-lg transition-colors"
                                 title="Reject lead"
@@ -136,22 +153,18 @@
                             </button>
 
                             <!-- More actions dropdown -->
-                            <div class="relative" x-data="{ open: false }">
-                                <button
-                                    @click="open = !open"
-                                    @click.outside="open = false"
-                                    class="p-2 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 rounded-lg"
-                                >
+                            <details class="inline-block">
+                                <summary onclick="openLeadActions(event)" class="list-none cursor-pointer p-2 text-neutral-500 hover:text-neutral-900 hover:bg-neutral-100 rounded-lg">
                                     <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 5v.01M12 12v.01M12 19v.01M12 6a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2zm0 7a1 1 0 110-2 1 1 0 010 2z" /></svg>
-                                </button>
-                                <div x-show="open" x-transition:enter="transition ease-out duration-100" x-transition:enter-start="transform opacity-0 scale-95" x-transition:enter-end="transform opacity-100 scale-100" x-transition:leave="transition ease-in duration-75" x-transition:leave-start="transform opacity-100 scale-100" x-transition:leave-end="transform opacity-0 scale-95" class="absolute right-0 mt-1 w-40 bg-white rounded-lg shadow-lg border border-neutral-200 py-1 z-20">
-                                    <button hx-get="/leads/{{ lead.id }}/edit" hx-target="#lead-modal" hx-swap="innerHTML" class="w-full text-left px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50">Edit</button>
-                                    <button hx-post="/leads/{{ lead.id }}/park" hx-target="closest tr" hx-swap="outerHTML" class="w-full text-left px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50">Park</button>
-                                    <button hx-post="/leads/{{ lead.id }}/unpark" hx-target="closest tr" hx-swap="outerHTML" class="w-full text-left px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50">Unpark</button>
+                                </summary>
+                                <div class="lead-action-menu fixed w-40 bg-white rounded-lg shadow-lg border border-neutral-200 py-1 z-[100]">
+                                    <button type="button" hx-get="/leads/{{ lead.id }}/edit" hx-target="#lead-modal" hx-swap="innerHTML" class="w-full text-left px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50">Edit</button>
+                                    <button type="button" hx-post="/leads/{{ lead.id }}/park" hx-target="#leads-table-container" hx-swap="innerHTML" class="w-full text-left px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50">Park</button>
+                                    <button type="button" hx-post="/leads/{{ lead.id }}/unpark" hx-target="#leads-table-container" hx-swap="innerHTML" class="w-full text-left px-4 py-2 text-sm text-neutral-700 hover:bg-neutral-50">Unpark</button>
                                     <hr class="my-1 border-neutral-100">
-                                    <button hx-post="/leads/{{ lead.id }}/delete" hx-target="closest tr" hx-swap="outerHTML" hx-confirm="Permanently delete this lead?" class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50">Delete</button>
+                                    <button type="button" hx-post="/leads/{{ lead.id }}/delete" hx-target="#leads-table-container" hx-swap="innerHTML" hx-confirm="Permanently delete this lead?" class="w-full text-left px-4 py-2 text-sm text-red-600 hover:bg-red-50">Delete</button>
                                 </div>
-                            </div>
+                            </details>
                         </div>
                     </td>
                 </tr>
@@ -195,11 +208,12 @@
     <!-- Bulk Actions Bar (shows when checkboxes selected) -->
     <div id="bulk-actions" class="hidden px-4 py-3 bg-neutral-50 border-t border-neutral-200 flex items-center justify-between gap-4">
         <span id="selected-count" class="text-sm font-medium text-neutral-700">0 selected</span>
+        <input type="hidden" name="lead_ids" id="bulk-lead-ids" value="">
         <div class="flex items-center gap-2">
-            <button hx-post="/leads/bulk/approve-mockup" hx-target="#leads-table-container" hx-swap="innerHTML" hx-include="[name='lead_ids']" class="px-3 py-1.5 text-xs font-medium text-teal-600 bg-teal-50 rounded hover:bg-teal-100">Approve Mockups</button>
-            <button hx-post="/leads/bulk/queue-email" hx-target="#leads-table-container" hx-swap="innerHTML" hx-include="[name='lead_ids']" class="px-3 py-1.5 text-xs font-medium text-amber-600 bg-amber-50 rounded hover:bg-amber-100">Queue Emails</button>
-            <button hx-post="/leads/bulk/park" hx-target="#leads-table-container" hx-swap="innerHTML" hx-include="[name='lead_ids']" class="px-3 py-1.5 text-xs font-medium text-neutral-600 bg-neutral-100 rounded hover:bg-neutral-200">Park</button>
-            <button hx-post="/leads/bulk/reject" hx-target="#leads-table-container" hx-swap="innerHTML" hx-include="[name='lead_ids']" class="px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 rounded hover:bg-red-100">Reject</button>
+            <button hx-post="/leads/bulk/approve-mockup" hx-target="#leads-table-container" hx-swap="innerHTML" hx-vals="js:{lead_ids: Array.from(document.querySelectorAll('.lead-checkbox:checked')).map(cb =&gt; cb.value).join(',')}" class="px-3 py-1.5 text-xs font-medium text-teal-600 bg-teal-50 rounded hover:bg-teal-100">Approve Mockups</button>
+            <button hx-post="/leads/bulk/queue-email" hx-target="#leads-table-container" hx-swap="innerHTML" hx-vals="js:{lead_ids: Array.from(document.querySelectorAll('.lead-checkbox:checked')).map(cb =&gt; cb.value).join(',')}" class="px-3 py-1.5 text-xs font-medium text-amber-600 bg-amber-50 rounded hover:bg-amber-100">Queue Emails</button>
+            <button hx-post="/leads/bulk/park" hx-target="#leads-table-container" hx-swap="innerHTML" hx-vals="js:{lead_ids: Array.from(document.querySelectorAll('.lead-checkbox:checked')).map(cb =&gt; cb.value).join(',')}" class="px-3 py-1.5 text-xs font-medium text-neutral-600 bg-neutral-100 rounded hover:bg-neutral-200">Park</button>
+            <button hx-post="/leads/bulk/reject" hx-target="#leads-table-container" hx-swap="innerHTML" hx-vals="js:{lead_ids: Array.from(document.querySelectorAll('.lead-checkbox:checked')).map(cb =&gt; cb.value).join(',')}" class="px-3 py-1.5 text-xs font-medium text-red-600 bg-red-50 rounded hover:bg-red-100">Reject</button>
         </div>
     </div>
 </div>
@@ -222,19 +236,8 @@
             } else {
                 bulkBar.classList.add('hidden');
             }
-        }
-    });
-
-    // Include selected IDs in bulk requests
-    document.body.addEventListener('htmx:configRequest', (e) => {
-        if (e.detail.target.closest('#bulk-actions button')) {
-            const checked = document.querySelectorAll('.lead-checkbox:checked');
-            const ids = Array.from(checked).map(cb => cb.value);
-            const input = document.createElement('input');
-            input.type = 'hidden';
-            input.name = 'lead_ids';
-            input.value = ids.join(',');
-            e.detail.target.appendChild(input);
+            document.getElementById('bulk-lead-ids').value =
+                Array.from(document.querySelectorAll('.lead-checkbox:checked')).map(cb => cb.value).join(',');
         }
     });
 </script>
